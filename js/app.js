@@ -553,17 +553,23 @@
     rate: { fast: 1.35, slow: 0.78 }[game.match.twist] || 1,
     from: 40, // videos only: skip the intro
   });
-  async function playSide(side, my) {
-    stage.fighter(side).classList.add('playing'); fight.dance(side);
-    try { await decks[side].play(clip()); }
-    catch (e) { if (my === step) { note = e.message; dirty = true; await sleep(2500); } }
+  let skip = () => {};
+  /* Skipping works at any moment: while the song loads, plays, or turned out to be broken. */
+  async function playSide(side, my, ready) {
+    let over = false;
+    const skipped = new Promise(r => { skip = () => { over = true; decks[side].stop(); r(); }; });
+    await Promise.race([skipped, (async () => {
+      await ready;
+      if (over || my !== step) return;
+      stage.fighter(side).classList.add('playing'); fight.dance(side);
+      try { await decks[side].play(clip()); }
+      catch (e) { if (my === step && !over) { note = e.message; dirty = true; await sleep(2500); } }
+    })()]);
     stage.fighter(side).classList.remove('playing'); fight.dance(-1);
   }
   async function playBoth(my, loads) {
     for (const side of [0, 1]) {
-      await loads[side];
-      if (my !== step) return;
-      await playSide(side, my);
+      await playSide(side, my, loads[side]);
       if (my !== step) return;
       if (side === 0) setPhase('play2');
     }
@@ -635,7 +641,7 @@
   function next() {
     if (screen === 'picks') return startMatch();
     if (screen !== 'match') return;
-    if (phase === 'play1' || phase === 'play2') decks[phase === 'play1' ? 0 : 1].stop();
+    if (phase === 'play1' || phase === 'play2') skip();
     else if (phase === 'vote' || phase === 'overtime') closeVote();
     else if (phase === 'stuck') { deadline = Date.now() + 15000; setPhase('vote'); }
     else if (phase === 'result') {

@@ -5,16 +5,16 @@
   const decks = [];
 
   class Deck {
-    constructor() { this.run = 0; this.audio = new Audio(); this.audio.preload = 'auto'; decks.push(this); }
+    constructor() { this.run = this.loads = 0; this.audio = new Audio(); this.audio.preload = 'auto'; decks.push(this); }
 
     /* mount: element that shows a YouTube player. Only used for videos. */
     async load(song, mount) {
       this.unload();
       this.song = song;
-      const run = this.run;
+      const load = this.loads; // stopping the music must not stop a video from loading
       if (song.src !== 'yt') return;
       const YT = await Sources.youtubeApi();
-      if (run !== this.run) return;
+      if (load !== this.loads) return;
       const slot = document.createElement('div');
       mount.replaceChildren(slot);
       await new Promise((resolve, reject) => {
@@ -75,6 +75,7 @@
 
     unload() {
       this.stop();
+      this.loads++;
       this.broken = false;
       if (this.yt) { try { this.yt.destroy(); } catch (e) {} this.yt = null; }
     }

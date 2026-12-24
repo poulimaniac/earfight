@@ -40,6 +40,8 @@ Keys: **Space** next step, **B** bracket, **H** hide controls.
 
 `js/game.js` holds the rules and has no page code in it. Tests: `node --test test/*.test.js`
 
+`node test/stream.js` plays a whole 32-song game in a real browser with 300 made-up viewers, spam, double votes, dropped connections and a reload, and checks every count. It needs `npm install --no-save playwright ws` first.
+
 Pages: `index.html` (front page), `play.html` (setup and the game), `lineups.html`, `games.html`, `help.html`.
 Ready-made lineups are listed in `js/lineups.js`. After changing a script or stylesheet, raise the `?v=` number
 in the pages so browsers fetch the new one.

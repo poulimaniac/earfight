@@ -1,0 +1,638 @@
+/* Screens and the running of a match. */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+
+  /* Everything from chat, Deezer and YouTube goes on the page as plain text through here. */
+  function h(tag, props, ...kids) {
+    const [name, ...classes] = tag.split('.');
+    const el = document.createElement(name);
+    if (classes.length) el.className = classes.join(' ');
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k.startsWith('on')) el[k] = v; else if (v !== undefined && v !== null) el.setAttribute(k, v);
+    }
+    el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false).map(k => k.nodeType ? k : String(k)));
+    return el;
+  }
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- Saved state ---------- */
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem('earfight.' + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('earfight.' + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem('earfight.' + k); } catch (e) {} },
+  };
+  const set = Object.assign({
+    size: 16, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
+    twists: Object.keys(Game.TWISTS), allin: true, rematch: true, veto: true, requests: false,
+    channel: '', volume: 70,
+  }, store.get('settings'));
+  let songs = store.get('songs') || [];
+  const saveSettings = () => store.set('settings', set);
+
+  let game = null;
+  let screen = 'setup';
+  function show(name) {
+    screen = document.body.dataset.screen = name;
+    for (const m of $$('main')) m.hidden = m.id !== name;
+    scrollTo(0, 0);
+  }
+
+  /* ---------- Chat ---------- */
+  const twitch = new Chat.TwitchChat(onChat, (state, ch) => {
+    const text = {
+      connecting: `Connecting to ${ch}…`,
+      live: `Reading chat in ${ch}.`,
+      missing: `Can't find a channel called ${ch}. Check the spelling.`,
+      lost: `Lost the connection to ${ch}. Trying again…`,
+    }[state];
+    $('#chat-status').textContent = text;
+    chatTrouble = state === 'lost' ? text : '';
+    dirty = true;
+  });
+  const practice = new Chat.PracticeChat(onChat);
+  let chatTrouble = '';
+
+  function onChat(msg) {
+    const cmd = Game.parseChat(msg.text);
+    if (!cmd) return;
+    if (cmd.type === 'song') return request(msg, cmd.query);
+    if (cmd.type === 'pick' && screen === 'picks') {
+      if (cmd.n < 1 || cmd.n > game.songs.length) return;
+      game.picks[msg.uid] = { song: cmd.n - 1, name: msg.name };
+      dirty = true;
+      return;
+    }
+    if (screen !== 'match') return;
+    if (cmd.type === 'vote') {
+      if (!voting()) return;
+      const allin = cmd.allin && set.allin && !game.allins[msg.uid];
+      if (ballot.cast(msg.uid, msg.name, cmd.side, allin)) {
+        const w = walls[1 - cmd.side].findIndex(v => v.uid === msg.uid);
+        if (w >= 0) walls[1 - cmd.side].splice(w, 1);
+        const mine = walls[cmd.side];
+        const again = mine.findIndex(v => v.uid === msg.uid);
+        if (again >= 0) mine.splice(again, 1);
+        mine.unshift({ uid: msg.uid, name: msg.name, allin });
+        if (mine.length > 50) mine.pop();
+        dirty = true;
+      }
+    } else if (cmd.type === 'rematch' && phase === 'result' && canRematch()) {
+      if (!ballot.votes.has(msg.uid)) return; // only people who voted get a say
+      wantRematch.add(msg.uid);
+      dirty = true;
+      if (wantRematch.size >= Game.rematchNeeded(ballot.size)) rematch();
+    } else if (cmd.type === 'next' && msg.mod && !$('#bracket').open) next();
+  }
+
+  $('#channel-form').onsubmit = e => {
+    e.preventDefault();
+    const raw = $('#channel').value;
+    if (!raw.trim()) { twitch.disconnect(); set.channel = ''; saveSettings(); $('#chat-status').textContent = 'Not connected.'; return; }
+    const ch = Chat.cleanChannel(raw);
+    if (!ch) { $('#chat-status').textContent = 'That isn\'t a Twitch channel name.'; return; }
+    $('#channel').value = set.channel = ch;
+    saveSettings();
+    stopPractice();
+    twitch.connect(ch);
+  };
+  function stopPractice() { practice.stop(); $('#practice').textContent = 'Try it with a pretend chat'; }
+  $('#practice').onclick = () => {
+    if (practice.on) { stopPractice(); $('#chat-status').textContent = 'Pretend chat is off.'; return; }
+    twitch.disconnect();
+    practice.start();
+    $('#practice').textContent = 'Stop the pretend chat';
+    $('#chat-status').textContent = 'Pretend chat is on: 48 made-up viewers who vote at random.';
+  };
+
+  /* ---------- Lineup ---------- */
+  function addSongs(list) {
+    const have = new Set(songs.map(Sources.key));
+    let added = 0, dupes = 0;
+    for (const s of list) {
+      if (have.has(Sources.key(s))) { dupes++; continue; }
+      if (songs.length >= set.size) break;
+      have.add(Sources.key(s)); songs.push(s); added++;
+    }
+    drawLineup();
+    return { added, dupes, full: songs.length >= set.size };
+  }
+  const cover = s => h('img', { src: s.cover, alt: '', loading: 'lazy', onerror() { this.style.visibility = 'hidden'; } });
+  const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, s.artist, extra ? ` · ${extra}` : ''));
+
+  function drawLineup() {
+    store.set('songs', songs);
+    $('#lineup-count').textContent = `${songs.length}/${set.size}`;
+    const list = $('#lineup');
+    const atEnd = list.scrollTop + list.clientHeight > list.scrollHeight - 80;
+    list.replaceChildren(...songs.map((s, i) => h('li.song', {}, cover(s),
+      songText(s, s.by && `from ${s.by.name}`),
+      h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() { songs.splice(i, 1); drawLineup(); } }, 'Remove'))));
+    if (!songs.length) list.append(h('li.empty', {}, 'No songs yet. Paste a playlist to fill all the spots at once.'));
+    if (atEnd) list.scrollTop = list.scrollHeight;
+    const over = songs.length > set.size;
+    $('#start').disabled = songs.length < 2 || over;
+    $('#share').disabled = $('#clear').disabled = !songs.length;
+    $('#start-note').textContent = songs.length < 2 ? 'Add at least two songs.'
+      : over ? `Remove ${plural(songs.length - set.size, 'song')} or pick a bigger game.`
+      : songs.length < set.size && set.format === 'bracket' && Math.log2(songs.length) % 1 ? 'Some songs will skip the first round.' : '';
+  }
+  $('#clear').onclick = () => { songs = []; drawLineup(); };
+
+  /* Adding: a link, a pasted list, or a search */
+  const say = t => { $('#add-status').textContent = t; };
+  const report = r => r.added ? `Added ${plural(r.added, 'song')}.${r.full ? ' The lineup is full.' : ''}`
+    : r.full ? 'The lineup is full. Remove a song or pick a bigger game.' : r.dupes ? 'Already in the lineup.' : 'Nothing to add there.';
+  const room = () => Math.max(0, set.size - songs.length);
+  let job = 0;
+
+  async function titleVideos(ids, want) {
+    const out = [];
+    for (let i = 0; i < ids.length && out.length < want; i += 6) {
+      const got = await Promise.all(ids.slice(i, i + 6).map(id => Sources.youtubeVideo(id).catch(() => null)));
+      out.push(...got.filter(Boolean));
+      say(`Reading the playlist… ${Math.min(out.length, want)} of ${want}`);
+    }
+    return out.slice(0, want);
+  }
+
+  async function addLink(link) {
+    if (link.kind === 'bad') return say(link.why);
+    if (!room()) return say(report({ added: 0, full: true }));
+    say('Opening the link…');
+    const have = new Set(songs.map(Sources.key));
+    let list;
+    if (link.kind === 'ytlist') {
+      const ids = (await Sources.youtubePlaylistIds(link.id)).filter(id => !have.has('yt' + id));
+      list = await titleVideos(Game.shuffle(ids, Math.random), Math.min(room(), ids.length));
+    } else {
+      list = await Sources.openLink(link);
+      if (list.length > 1) list = Game.shuffle(list.filter(s => !have.has(Sources.key(s))), Math.random);
+    }
+    const r = addSongs(list);
+    say(report(r) + (list.length > r.added && r.added > 1 ? ` Picked at random from ${list.length}.` : ''));
+  }
+
+  async function addNames(lines, mine) {
+    const missed = [];
+    let added = 0;
+    for (const [i, line] of lines.entries()) {
+      if (mine !== job) return;
+      if (!room()) break;
+      say(`Finding song ${i + 1} of ${lines.length}…`);
+      const link = Sources.readLink(line);
+      try {
+        const found = link ? (link.kind === 'bad' || link.kind === 'ytlist' ? [] : await Sources.openLink(link)) : await Sources.searchSongs(line, 1);
+        if (found.length) added += addSongs(link ? found : found.slice(0, 1)).added; else missed.push(line);
+      } catch (e) { missed.push(line); }
+      await sleep(120); // stay under Deezer's speed limit
+    }
+    say(`Added ${plural(added, 'song')}.` + (missed.length ? ` Couldn't find: ${missed.slice(0, 4).join(', ')}${missed.length > 4 ? ` and ${missed.length - 4} more` : ''}.` : ''));
+  }
+
+  async function search(q, mine) {
+    say('Searching…');
+    const [found, lists] = await Promise.all([Sources.searchSongs(q), Sources.searchPlaylists(q).catch(() => [])]);
+    if (mine !== job) return;
+    say(found.length || lists.length ? '' : `Nothing found for "${q}".`);
+    $('#results').replaceChildren(
+      ...(found.length ? [h('h3', {}, 'Songs')] : []),
+      ...found.map(s => h('div.song', {}, cover(s), songText(s),
+        h('button', { type: 'button', onclick() { say(report(addSongs([s]))); } }, 'Add'))),
+      ...(lists.length ? [h('h3', {}, 'Playlists')] : []),
+      ...lists.map(p => h('div.song.list', {}, h('div', {}, h('b', {}, p.title), h('small', {}, `${plural(p.count, 'song')}${p.by ? `, by ${p.by}` : ''}`)),
+        h('button', { type: 'button', onclick() { run(() => addLink({ kind: 'dzplaylist', id: p.id })); } }, 'Fill from this'))));
+  }
+  async function run(fn) { try { await fn(); } catch (e) { say(e.message); } }
+
+  const box = $('#add');
+  const fit = () => { box.style.height = 'auto'; box.style.height = box.scrollHeight + 4 + 'px'; };
+  let typing;
+  function submitAdd() {
+    clearTimeout(typing);
+    const mine = ++job;
+    const lines = box.value.split('\n').map(l => l.replace(/^\s*\d{1,3}[.)]\s+/, '').trim()).filter(Boolean);
+    if (!lines.length) return say('Type a song name or paste a link first.');
+    const link = lines.length === 1 && Sources.readLink(lines[0]);
+    if (!link && lines.length === 1) return run(() => search(lines[0], mine));
+    $('#results').replaceChildren();
+    if (!link || link.kind !== 'bad') { box.value = ''; fit(); }
+    run(() => link ? addLink(link) : addNames(lines, mine));
+  }
+  $('#add-form').onsubmit = e => { e.preventDefault(); submitAdd(); };
+  box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submitAdd(); } };
+  box.oninput = () => {
+    fit();
+    clearTimeout(typing);
+    const v = box.value.trim();
+    if (v.length > 2 && !v.includes('\n') && !Sources.readLink(v)) typing = setTimeout(() => { const mine = ++job; run(() => search(v, mine)); }, 450);
+  };
+
+  /* Songs from chat: one per person, looked up one at a time */
+  let queue = Promise.resolve(), waiting = 0;
+  const asked = new Set();
+  function request(msg, query) {
+    if (screen !== 'setup' || !set.requests || !room() || waiting > 30) return;
+    if (asked.has(msg.uid) || songs.some(s => s.by && s.by.uid === msg.uid)) return;
+    asked.add(msg.uid); waiting++;
+    queue = queue.then(async () => {
+      try {
+        const link = Sources.readLink(query);
+        if (link && !['yt', 'dztrack'].includes(link.kind)) return;
+        const [song] = link ? await Sources.openLink(link) : await Sources.searchSongs(query, 1);
+        if (song && screen === 'setup') addSongs([{ ...song, by: { uid: msg.uid, name: msg.name } }]);
+      } catch (e) { /* not found: they can ask again */ }
+      finally { asked.delete(msg.uid); waiting--; await sleep(120); }
+    });
+  }
+
+  /* Sharing a lineup */
+  $('#share').onclick = async () => {
+    const url = location.href.split('#')[0] + '#lineup=' + songs.map(Sources.key).join(',');
+    try { await navigator.clipboard.writeText(url); $('#start-note').textContent = 'Link copied. Anyone who opens it gets these songs.'; }
+    catch (e) { prompt('Copy this link:', url); }
+  };
+  async function openShared() {
+    const m = /^#lineup=([\w,-]+)$/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    const keys = m[1].split(',').filter(k => /^(dz\d+|yt[\w-]{11})$/.test(k)).slice(0, 64);
+    if (!keys.length) return;
+    songs = [];
+    set.size = [8, 16, 32, 64].find(n => n >= keys.length);
+    drawRules();
+    let gone = 0;
+    for (let i = 0; i < keys.length; i += 5) {
+      say(`Loading the shared lineup… ${i} of ${keys.length}`);
+      const got = await Promise.all(keys.slice(i, i + 5).map(k =>
+        (k.startsWith('yt') ? Sources.youtubeVideo(k.slice(2)) : Sources.deezerTrack(k.slice(2))).catch(() => { gone++; return null; })));
+      addSongs(got.filter(Boolean));
+      await sleep(300);
+    }
+    say(`Loaded a shared lineup of ${plural(songs.length, 'song')}.${gone ? ` ${gone} couldn't be loaded.` : ''}`);
+  }
+
+  /* ---------- Rules ---------- */
+  function drawRules() {
+    for (const el of $$('.opts')) {
+      const key = el.dataset.key;
+      el.replaceChildren(...el.dataset.opts.split(',').map(o => {
+        const [raw, label] = o.split(':');
+        const val = isNaN(raw) ? raw : +raw;
+        const input = h('input', { type: 'radio', name: key, value: raw, onchange() { set[key] = val; saveSettings(); drawTwists(); drawLineup(); } });
+        input.checked = set[key] === val;
+        return h('label', {}, input, label || raw);
+      }));
+    }
+    const powers = {
+      requests: 'Let chat add songs with !song, one each',
+      allin: '!allin 1 or !allin 2 counts as three votes, once a game',
+      rematch: '!rematch replays a round if 40% of voters want it, once a game',
+      veto: 'You can overrule chat, once a game',
+    };
+    $('#powers').replaceChildren(...Object.entries(powers).map(([k, text]) => {
+      const input = h('input', { type: 'checkbox', onchange() { set[k] = this.checked; saveSettings(); } });
+      input.checked = set[k];
+      return h('label', {}, input, text);
+    }));
+    drawTwists();
+  }
+  function drawTwists() {
+    $('#twist-box').hidden = !set.twistRate;
+    $('#twists').replaceChildren(...Object.entries(Game.TWISTS).map(([k, t]) => {
+      const input = h('input', { type: 'checkbox', onchange() {
+        set.twists = Object.keys(Game.TWISTS).filter(x => x === k ? this.checked : set.twists.includes(x)); saveSettings();
+      } });
+      input.checked = set.twists.includes(k);
+      return h('label', {}, input, h('span', {}, h('b', {}, t.name), ' ', t.rule));
+    }));
+  }
+
+  /* ---------- Picks ---------- */
+  $('#start').onclick = () => {
+    game = Game.createGame(songs.slice(), { format: set.format, twists: set.twists.slice(), twistRate: set.twistRate });
+    store.set('game', game);
+    $('#pick-list').replaceChildren(...game.songs.map((s, i) => h('li', {}, h('span.n', {}, i + 1), songText(s), h('span.c', {}))));
+    $('#pick-list').className = game.songs.length <= 8 ? 'few' : game.songs.length <= 16 ? 'some' : '';
+    dirty = true;
+    show('picks');
+  };
+  $('#first').onclick = () => startMatch();
+  function drawPicks() {
+    const n = {};
+    for (const p of Object.values(game.picks)) n[p.song] = (n[p.song] || 0) + 1;
+    $$('#pick-list .c').forEach((el, i) => { el.textContent = n[i] ? plural(n[i], 'pick') : ''; });
+  }
+
+  /* ---------- Match ---------- */
+  const decks = [new Player.Deck(), new Player.Deck()];
+  const halves = $$('.half');
+  const ballot = new Game.Ballot();
+  let walls = [[], []];
+  let phase = '', step = 0, deadline = 0, dirty = false, won = null, overtimeDone = false, coin = false;
+  let wantRematch = new Set();
+  let note = '';
+
+  const voting = () => ['play1', 'play2', 'vote', 'overtime', 'stuck'].includes(phase);
+  const canRematch = () => set.rematch && !game.rematchUsed;
+  const song = side => game.songs[side ? game.match.b : game.match.a];
+
+  function setPhase(p) { phase = $('#match').dataset.phase = p; dirty = true; }
+
+  function drawHalf(side) {
+    const s = song(side), hide = game.match.twist === 'blind' && phase !== 'result';
+    const video = s.src === 'yt';
+    const mount = h('div.cover' + (video ? '.video' : ''), {}, hide ? h('span.q', {}, '?') : video ? null : cover(s));
+    const title = hide ? `Song ${side + 1}` : s.title;
+    halves[side].className = 'half ' + (side ? 'green' : 'pink');
+    halves[side].replaceChildren(h('div.in', {},
+      h('div.top', {}, h('div.num', { 'aria-hidden': 'true' }, side + 1), mount),
+      h('h2' + (title.length > 22 ? '.long' : ''), {}, title),
+      h('p.artist', {}, hide ? '' : s.artist, !hide && s.by && h('small', {}, `Brought by ${s.by.name}`),
+        !hide && game.format === 'king' && side === 0 && game.streak > 0 && h('small', {}, `${plural(game.streak, 'win')} in a row`)),
+      h('p.votes', {}),
+      h('ul.wall', { 'aria-hidden': 'true' })));
+    return mount;
+  }
+
+  function startMatch(replay) {
+    if (!replay) {
+      if (!Game.nextMatch(game)) return finish();
+    }
+    show('match');
+    const my = ++step;
+    ballot.clear(); walls = [[], []]; wantRematch = new Set();
+    won = null; overtimeDone = coin = false; note = ''; deadline = 0;
+    setPhase('play1');
+    const loads = [0, 1].map(side => decks[side].load(song(side), drawHalf(side)).catch(e => { note = e.message; dirty = true; }));
+    playBoth(my, loads);
+  }
+
+  const clip = () => ({
+    seconds: game.match.twist === 'flash' ? 5 : set.clip,
+    rate: { fast: 1.35, slow: 0.78 }[game.match.twist] || 1,
+    from: 40, // videos only: skip the intro
+  });
+  async function playSide(side, my) {
+    halves[side].classList.add('on');
+    try { await decks[side].play(clip()); }
+    catch (e) { if (my === step) { note = e.message; dirty = true; await sleep(2500); } }
+    halves[side].classList.remove('on');
+  }
+  async function playBoth(my, loads) {
+    for (const side of [0, 1]) {
+      await loads[side];
+      if (my !== step) return;
+      await playSide(side, my);
+      if (my !== step) return;
+      if (side === 0) setPhase('play2');
+    }
+    openVote();
+  }
+  function openVote() {
+    step++;
+    decks.forEach(d => d.stop());
+    note = '';
+    deadline = set.voteTime ? Date.now() + set.voteTime * 1000 : 0;
+    setPhase('vote');
+  }
+
+  function closeVote() {
+    const t = ballot.tally();
+    if (!ballot.size) { deadline = 0; setPhase('stuck'); return; }
+    let side = Game.survivor(t, game.match.twist);
+    if (side === null && !overtimeDone) {
+      overtimeDone = true;
+      ballot.clear(); walls = [[], []];
+      deadline = Date.now() + 15000;
+      setPhase('overtime');
+      return;
+    }
+    if (side === null) { side = Math.random() < 0.5 ? 0 : 1; coin = true; }
+    reveal(side);
+  }
+
+  async function reveal(side) {
+    const my = ++step;
+    decks.forEach(d => d.stop());
+    won = side; deadline = 0;
+    const wasBlind = game.match.twist === 'blind';
+    setPhase('result');
+    if (wasBlind) drawHalf(side), drawHalf(1 - side);
+    halves[side].classList.add('won');
+    halves[1 - side].classList.add('lost');
+    halves[side].querySelector('.wall').replaceWith(earsList());
+    halves[side].querySelector('.votes').remove();
+    decks[side].play({ rate: 1, seconds: 0, from: 40 }).catch(() => {});
+    if (my === step) dirty = true;
+  }
+
+  /* Shows the table as it will stand once this round is locked in. */
+  function earsList() {
+    const g = JSON.parse(JSON.stringify(game));
+    Game.settle(g, ballot, won);
+    const top = Game.leaderboard(g, 5);
+    return h('div.ears', {}, top.length ? h('h3', {}, 'Best ears in chat') : null,
+      h('ol', {}, top.map(e => h('li', {}, h('span', {}, e.name), h('span', {}, plural(e.points, 'point'))))));
+  }
+
+  /* The one button that always does the obvious next thing */
+  function next() {
+    if (screen === 'picks') return startMatch();
+    if (screen !== 'match') return;
+    if (phase === 'play1' || phase === 'play2') decks[phase === 'play1' ? 0 : 1].stop();
+    else if (phase === 'vote' || phase === 'overtime') closeVote();
+    else if (phase === 'stuck') { deadline = Date.now() + 15000; setPhase('vote'); }
+    else if (phase === 'result') {
+      step++;
+      Game.settle(game, ballot, won);
+      store.set('game', game);
+      decks.forEach(d => d.stop());
+      startMatch();
+    }
+  }
+  function rematch() { game.rematchUsed = true; decks.forEach(d => d.stop()); startMatch(true); }
+
+  $('#go').onclick = next;
+  $('#more').onclick = () => {
+    deadline = Math.max(deadline, Date.now()) + 15000;
+    if (phase === 'stuck') setPhase('vote');
+    dirty = true;
+  };
+  $$('[data-pick]').forEach(b => { b.onclick = () => reveal(+b.dataset.pick); });
+  $$('[data-replay]').forEach(b => { b.onclick = () => {
+    const side = +b.dataset.replay;
+    decks[1 - side].stop();
+    playSide(side, step);
+  }; });
+  $('#veto').onclick = () => {
+    if (game.vetoUsed) return;
+    game.vetoUsed = true;
+    const side = 1 - won;
+    drawHalf(0); drawHalf(1);
+    // A redraw drops the video players, so load the new winner again.
+    decks[side].load(song(side), halves[side].querySelector('.cover')).then(() => reveal(side), () => reveal(side));
+  };
+  $('#volume').value = set.volume;
+  Player.setVolume(set.volume / 100);
+  $('#volume').oninput = e => { set.volume = +e.target.value; Player.setVolume(set.volume / 100); saveSettings(); };
+  const toggleBar = () => document.body.classList.toggle('clean');
+  $('#hide-bar').onclick = toggleBar;
+  $('#quit').onclick = () => { if (confirm('End this game? The lineup is kept.')) toSetup(); };
+  function toSetup() {
+    step++; setPhase('');
+    decks.forEach(d => d.unload());
+    store.del('game'); game = null;
+    if ($('#bracket').open) $('#bracket').close();
+    show('setup'); drawLineup();
+  }
+
+  function drawMatch() {
+    const m = game.match, t = ballot.tally(), secret = m.twist === 'secret' && phase !== 'result';
+    const tw = m.twist && Game.TWISTS[m.twist];
+    $('#round').textContent = m.label;
+
+    let msg = tw ? [h('b', {}, tw.name + '. '), tw.rule] : [];
+    if (phase === 'overtime') msg = [h('b', {}, 'Tied! '), 'Everyone votes again.'];
+    if (phase === 'stuck') msg = ['No votes came in. Pick the winner yourself, or give chat more time.'];
+    if (phase === 'result') {
+      const hi = Math.max(...t), lo = Math.min(...t), pick = Game.survivor(t, m.twist);
+      const how = coin ? `Still tied at ${hi}, so a coin toss decided it.`
+        : !ballot.size || pick === null ? 'Picked by the streamer.'
+        : pick !== won ? `The streamer overruled chat, ${hi} to ${lo}.`
+        : m.twist === 'voteout' ? `Chat threw out the other one, ${hi} to ${lo}.` : `Chat said so, ${hi} to ${lo}.`;
+      msg = [h('b', {}, song(won).title + (m.isFinal ? ' wins it all. ' : ' stays in. ')), how];
+    }
+    if (chatTrouble) msg = [chatTrouble];
+    if (note) msg = [note];
+    $('#message').replaceChildren(...msg);
+
+    $('#howto').textContent = phase === 'result'
+      ? (canRematch() && ballot.size ? `!rematch ${wantRematch.size}/${Game.rematchNeeded(ballot.size)}` : '')
+      : `Type 1 or 2${set.allin ? ', or !allin 1' : ''}`;
+    $('#go').textContent = { play1: 'Skip to song 2', play2: 'Skip to the vote', vote: 'Close the vote', overtime: 'Close the vote',
+                             stuck: 'Give chat 15 s', result: m.isFinal ? 'Crown the winner' : 'Next round' }[phase] || '';
+    $('#veto').disabled = game.vetoUsed || Game.survivor(t, m.twist) !== won; // nothing to overrule if chat didn't decide
+    $('#veto').hidden = !set.veto;
+
+    // The line between the songs is the vote count. A few phantom votes keep the first one from slamming it across.
+    let split = 50;
+    if (phase === 'result') split = won === 0 ? 92 : 8;
+    else if (!secret) split = Math.min(74, Math.max(26, 100 * (t[0] + 2) / (t[0] + t[1] + 4)));
+    $('.ring').style.setProperty('--split', split + '%');
+
+    if (phase !== 'result') [0, 1].forEach(side => {
+      const what = m.twist === 'voteout' ? ' against' : t[side] === 1 ? ' vote' : ' votes';
+      halves[side].querySelector('.votes').replaceChildren(secret ? '?' : String(t[side]), h('small', {}, secret ? ' votes' : what));
+      const ul = halves[side].querySelector('.wall');
+      const seen = new Map([...ul.children].map(li => [li.dataset.k, li]));
+      ul.replaceChildren(...(secret ? [] : walls[side]).map(v => {
+        const k = v.uid + (v.allin ? '!' : '');
+        return seen.get(k) || h('li' + (v.allin ? '.allin' : ''), { 'data-k': k }, v.name);
+      }));
+    });
+    if (secret) $('#howto').textContent = `${plural(ballot.size, 'vote')} in. Type 1 or 2`;
+  }
+
+  setInterval(() => {
+    if (screen === 'picks' && dirty) { dirty = false; drawPicks(); }
+    if (screen !== 'match' || !game || !game.match) return;
+    const clock = $('#clock');
+    if (deadline) {
+      const left = Math.ceil((deadline - Date.now()) / 1000);
+      if (left <= 0) closeVote();
+      else { clock.textContent = left; clock.classList.toggle('low', left <= 5); }
+    }
+    clock.hidden = !deadline;
+    if (dirty) { dirty = false; drawMatch(); }
+  }, 150);
+
+  /* ---------- Bracket ---------- */
+  function drawBracket() {
+    const name = i => i === null ? '…' : game.match && game.match.twist === 'blind' && phase !== 'result' && (i === game.match.a || i === game.match.b) ? '?' : game.songs[i].title;
+    const m = game.match;
+    if (game.format === 'king') {
+      $('#bracket-title').textContent = 'Winner stays on';
+      $('#bracket-body').replaceChildren(h('ol.past', {}, game.history.length ? game.history.map(r =>
+        h('li', {}, h('b', {}, game.songs[r.winner].title), ` beat ${game.songs[r.loser].title}`)) : h('li', {}, 'No rounds played yet.')));
+      return;
+    }
+    $('#bracket-body').replaceChildren(...game.rounds.map((round, r) => h('section.round', {}, h('h3', {}, Game.roundName(round.length)),
+      h('ul', {}, round.map((x, i) => {
+        const now = m && m.r === r && m.i === i;
+        const row = s => h('span' + (x.w === null || s === null ? '' : x.w === s ? '.win' : '.out'), {}, name(s));
+        return h('li.tie' + (now ? '.now' : ''), {}, row(x.a), r === 0 && x.b === null ? h('span', {}, 'Skips this round') : row(x.b));
+      })))));
+  }
+  const toggleBracket = () => {
+    const d = $('#bracket');
+    if (d.open) return d.close();
+    drawBracket(); d.showModal();
+    const now = d.querySelector('.now');
+    if (now) now.scrollIntoView({ block: 'center', inline: 'center' });
+  };
+  $('#show-bracket').onclick = toggleBracket;
+  $('#close-bracket').onclick = toggleBracket;
+
+  /* ---------- Final ---------- */
+  function finish() {
+    const s = game.songs[game.champion];
+    const top = Game.leaderboard(game, 10);
+    const path = game.history.filter(r => r.winner === game.champion);
+    const called = Object.values(game.picks).filter(p => p.song === game.champion).map(p => p.name);
+    const text = [`${s.title} by ${s.artist} won the Earfight.`,
+      ...top.slice(0, 3).map((e, i) => `${i + 1}. ${e.name}, ${plural(e.points, 'point')}`)].join('\n');
+    store.del('game');
+    const side = won || 0;
+    const copy = h('button', { type: 'button', async onclick() {
+      try { await navigator.clipboard.writeText(text); this.textContent = 'Copied'; } catch (e) { prompt('Copy this:', text); }
+    } }, 'Copy result');
+    const link = s.src === 'yt' ? `https://www.youtube.com/watch?v=${s.id}` : `https://www.deezer.com/track/${s.id}`;
+    const el = $('#final');
+    el.className = 'screen ' + (side ? 'green' : 'pink');
+    el.replaceChildren(
+      h('section.champ', {}, cover(s), h('h2' + (s.title.length > 18 ? '.long' : ''), {}, s.title),
+        h('p', {}, `${s.artist} wins it all.`, s.by && ` Brought by ${s.by.name}.`),
+        called.length ? h('p', {}, `Called it from the start: ${called.slice(0, 6).join(', ')}${called.length > 6 ? ` and ${called.length - 6} more` : ''}.`) : null),
+      h('aside', {},
+        top.length ? h('div', {}, h('h3', {}, 'Best ears in chat'), h('ol', {}, top.map(e => h('li', {}, h('span', {}, e.name), h('span', {}, plural(e.points, 'point')))))) : null,
+        h('div', {}, h('h3', {}, 'It beat'), h('ul', {}, path.map(r => h('li', {}, h('span', {}, game.songs[r.loser].title),
+          h('span', {}, r.voters ? `${Math.max(...r.tally)} to ${Math.min(...r.tally)}` : '')))))),
+      h('footer', {},
+        h('button.big', { type: 'button', onclick: toSetup }, 'New game'), copy,
+        h('a', { href: link, target: '_blank', rel: 'noopener', style: 'color:inherit;font-weight:700' }, `Hear it in full on ${s.src === 'yt' ? 'YouTube' : 'Deezer'}`)));
+    step++; setPhase('');
+    show('final');
+    decks[0].unload(); decks[1].unload();
+    if (s.src === 'dz') decks[0].load(s).then(() => decks[0].play({ rate: 1, seconds: 0 })).catch(() => {});
+  }
+
+  /* ---------- Keys ---------- */
+  addEventListener('keydown', e => {
+    if (screen === 'setup' || screen === 'final' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.code === 'KeyB' && screen === 'match') return toggleBracket();
+    if ($('#bracket').open) return;
+    if (e.code === 'KeyH' && screen === 'match') toggleBar();
+    else if (e.code === 'Space' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); next(); }
+  });
+  // Without this, Space would press the last clicked button instead of moving on.
+  $('.bar').addEventListener('click', e => { if (e.detail && e.target.tagName === 'BUTTON') e.target.blur(); });
+
+  /* ---------- Start up ---------- */
+  drawRules();
+  drawLineup();
+  $('#channel').value = set.channel;
+  if (set.channel) twitch.connect(set.channel);
+  const saved = store.get('game');
+  if (saved && saved.songs && saved.champion === null) {
+    const btn = h('button.link', { type: 'button', onclick() {
+      game = saved; note = ''; btn.remove();
+      startMatch();
+    } }, 'Carry on with the unfinished game');
+    $('.start-bar').append(btn);
+    $('#start').addEventListener('click', () => btn.remove());
+  }
+  openShared();
+})();

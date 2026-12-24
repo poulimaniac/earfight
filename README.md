@@ -1,0 +1,41 @@
+# Earfight
+
+A song tournament for Twitch streams. Two songs play, chat types `1` or `2`, one song survives.
+
+It is a plain web page: no server, no accounts, no build step, no API keys. Put the folder on any
+web host (GitHub Pages works) and it runs. To run it on your own computer:
+
+    python3 -m http.server 8000     then open http://localhost:8000
+
+Opening `index.html` directly also works, except that YouTube videos refuse to play that way.
+
+## On stream
+
+1. Type your Twitch channel name and connect. Earfight only reads chat, so there is no login.
+2. Add songs: search, paste a YouTube or Deezer link or playlist, or paste song names one per line.
+3. Press Start and capture the browser window in OBS, with its sound. Press **H** to hide the controls.
+
+Keys: **Space** next step, **B** bracket, **H** hide controls.
+
+## What chat can type
+
+| Message | What it does |
+| --- | --- |
+| `1` or `2` (also `left`, `right`) | Vote. Voting again changes your vote. |
+| `!allin 1` | Counts as three votes. Once a game. Lose and it costs you points. |
+| `!pick 7` | Before round one: guess the overall winner for 5 points. |
+| `!rematch` | After a result: replay it if 40% of voters agree. Once a game. |
+| `!song name or YouTube link` | Suggest a song while the lineup is open, if the streamer allows it. |
+| `!next` | Moderators and the streamer: go to the next step. |
+
+## Good to know
+
+- Deezer songs are 30-second previews. YouTube songs start 40 seconds in.
+- Chat is read through Twitch's anonymous chat connection. It is widely used but not officially
+  documented, so Twitch could change it.
+
+## Code
+
+`js/game.js` holds the rules and has no page code in it. Tests: `node --test test/*.test.js`
+
+Fonts: Sofia Sans, SIL Open Font License (`fonts/LICENSE`).

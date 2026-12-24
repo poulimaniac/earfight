@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earfight: Twitch chat picks the song</title>
+<meta name="description" content="A song tournament for Twitch streams. Two songs play, chat types 1 or 2, one song survives.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff9dbb' d='M0 0h19v32H0z'/%3E%3Cpath fill='%23093d2c' d='M19 0h13v32H19z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="setup">
+
+<main id="setup" class="screen">
+  <section class="side pink">
+    <h1>Earfight</h1>
+    <p class="lead">Two songs play. Chat types 1 or 2. One song survives.</p>
+
+    <form id="channel-form" class="field">
+      <label for="channel">Twitch channel</label>
+      <div class="row">
+        <input id="channel" autocomplete="off" spellcheck="false" placeholder="channel name">
+        <button>Connect</button>
+      </div>
+      <p id="chat-status" class="hint" role="status">No login needed. Earfight only reads chat.</p>
+      <button type="button" id="practice" class="link">Try it with a pretend chat</button>
+    </form>
+
+    <form id="add-form" class="field">
+      <label for="add">Add songs</label>
+      <div class="row">
+        <textarea id="add" rows="1" spellcheck="false" placeholder="Search, or paste a link or a list"></textarea>
+        <button>Add</button>
+      </div>
+      <p id="add-status" class="hint" role="status">Takes YouTube and Deezer links, whole playlists, or song names one per line.</p>
+    </form>
+    <div id="results"></div>
+  </section>
+
+  <section class="side green">
+    <header class="lineup-head">
+      <h2>Lineup <span id="lineup-count"></span></h2>
+      <div>
+        <button type="button" id="share" class="link">Copy lineup link</button>
+        <button type="button" id="clear" class="link">Clear</button>
+      </div>
+    </header>
+    <ol id="lineup"></ol>
+
+    <form id="rules" class="rules">
+      <fieldset><legend>Songs in the game</legend><div class="opts" data-key="size" data-opts="8,16,32,64"></div></fieldset>
+      <fieldset><legend>Format</legend><div class="opts" data-key="format" data-opts="bracket:Knockout,king:Winner stays on"></div></fieldset>
+      <fieldset><legend>Play each song for</legend><div class="opts" data-key="clip" data-opts="10:10 s,20:20 s,30:30 s,0:Until I stop it"></div></fieldset>
+      <fieldset><legend>Then vote for</legend><div class="opts" data-key="voteTime" data-opts="15:15 s,25:25 s,45:45 s,0:Until I stop it"></div></fieldset>
+      <fieldset><legend>Twists</legend><div class="opts" data-key="twistRate" data-opts="0:None,0.4:Some rounds,1:Every round"></div>
+        <details id="twist-box"><summary>Choose which twists</summary><div id="twists"></div></details></fieldset>
+      <fieldset><legend>Chat powers</legend><div id="powers"></div></fieldset>
+    </form>
+
+    <footer class="start-bar">
+      <button type="button" id="start" class="big">Start</button>
+      <p id="start-note" class="hint" role="status"></p>
+    </footer>
+  </section>
+</main>
+
+<main id="picks" class="screen" hidden>
+  <header>
+    <h2>Who wins it all?</h2>
+    <p>Type <b>!pick</b> and a number in chat. Get it right for 5 points.</p>
+  </header>
+  <ol id="pick-list"></ol>
+  <footer><button type="button" id="first" class="big">Start the first round</button></footer>
+</main>
+
+<main id="match" class="screen" hidden>
+  <header class="strip" role="status"><b id="round"></b><span id="message"></span><span id="howto"></span></header>
+  <div class="ring">
+    <section class="half pink"></section>
+    <section class="half green"></section>
+    <div id="clock" hidden></div>
+  </div>
+  <nav class="bar" aria-label="Host controls">
+    <button type="button" id="go" class="solid"></button>
+    <span class="group in-vote"><button type="button" data-replay="0">Play 1</button><button type="button" data-replay="1">Play 2</button></span>
+    <button type="button" id="more" class="in-vote">+15 s</button>
+    <span class="group in-vote"><button type="button" data-pick="0">1 wins</button><button type="button" data-pick="1">2 wins</button></span>
+    <button type="button" id="veto" class="in-result">Overrule chat</button>
+    <span class="gap"></span>
+    <button type="button" id="show-bracket">Bracket</button>
+    <label class="vol">Volume <input id="volume" type="range" min="0" max="100"></label>
+    <button type="button" id="hide-bar" title="Press H to bring them back">Hide controls (H)</button>
+    <button type="button" id="quit">Quit</button>
+  </nav>
+</main>
+
+<main id="final" class="screen" hidden></main>
+
+<dialog id="bracket"><header><h2 id="bracket-title">Bracket</h2><button type="button" id="close-bracket">Close</button></header><div id="bracket-body"></div></dialog>
+<noscript>Earfight needs JavaScript.</noscript>
+
+<script src="js/game.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/player.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

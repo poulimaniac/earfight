@@ -1,0 +1,150 @@
+/* Where songs come from: Deezer (30-second previews) and YouTube (videos). No keys needed.
+   A song is { src: 'dz'|'yt', id, title, artist, cover, by? } */
+(function (root) {
+  'use strict';
+
+  let seq = 0;
+  function jsonp(path) {
+    return new Promise((resolve, reject) => {
+      const cb = '__dz' + (++seq);
+      const s = document.createElement('script');
+      const done = () => { clearTimeout(t); s.remove(); root[cb] = () => {}; };
+      const t = setTimeout(() => { done(); reject(new Error('Deezer took too long to answer. Try again.')); }, 10000);
+      root[cb] = d => {
+        done();
+        if (d && d.error) reject(new Error(d.error.code === 4 ? 'Deezer is busy. Wait a few seconds and try again.'
+                                                             : 'Deezer could not find that.'));
+        else resolve(d);
+      };
+      s.onerror = () => { done(); reject(new Error('Could not reach Deezer. An ad blocker may be stopping it.')); };
+      s.src = `https://api.deezer.com/${path}${path.includes('?') ? '&' : '?'}output=jsonp&callback=${cb}`;
+      document.head.append(s);
+    });
+  }
+
+  const fromDeezer = (t, album) => ({
+    src: 'dz', id: String(t.id), title: t.title_short || t.title, artist: t.artist.name,
+    cover: `https://cdn-images.dzcdn.net/images/cover/${t.md5_image || (album || {}).md5_image}/500x500-000000-80-0-0.jpg`,
+  });
+  const playable = list => (list || []).filter(t => t.preview && t.artist);
+
+  async function searchSongs(q, limit) {
+    const d = await jsonp(`search?q=${encodeURIComponent(q)}&limit=${limit || 6}`);
+    return playable(d.data).map(t => fromDeezer(t));
+  }
+  async function searchPlaylists(q) {
+    const d = await jsonp(`search/playlist?q=${encodeURIComponent(q)}&limit=4`);
+    return (d.data || []).filter(p => p.nb_tracks > 1)
+      .map(p => ({ id: String(p.id), title: p.title, count: p.nb_tracks, by: (p.user || {}).name || '' }));
+  }
+  async function deezerPlaylist(id) {
+    return playable((await jsonp(`playlist/${id}/tracks?limit=400`)).data).map(t => fromDeezer(t));
+  }
+  async function deezerAlbum(id) {
+    const a = await jsonp(`album/${id}`);
+    return playable(a.tracks.data).map(t => fromDeezer(t, a));
+  }
+  async function deezerArtist(id) {
+    return playable((await jsonp(`artist/${id}/top?limit=50`)).data).map(t => fromDeezer(t));
+  }
+  async function deezerTrack(id) {
+    const t = await jsonp(`track/${id}`);
+    if (!t.preview) throw new Error('Deezer has no preview for that song.');
+    return fromDeezer(t);
+  }
+  /* Preview links stop working after about 15 minutes, so get one right before playing. */
+  async function freshPreview(id) {
+    const t = await jsonp(`track/${id}`);
+    if (!t.preview) throw new Error('no preview');
+    return t.preview;
+  }
+
+  async function youtubeVideo(id) {
+    let r;
+    try { r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`); }
+    catch (e) { throw new Error('Could not reach YouTube. Check your connection.'); }
+    if (!r.ok) throw new Error('That YouTube video is private, removed, or blocked from other sites.');
+    const d = await r.json();
+    const channel = d.author_name.replace(/( - Topic|VEVO)$/, '');
+    const clean = d.title.replace(/\s*[([](official|lyric|audio|video|music video|hd|4k|visuali[sz]er)[^)\]]*[)\]]/gi, '').trim();
+    const m = /^(.{1,60}?)\s+[-–—]\s+(.+)$/.exec(clean);
+    return { src: 'yt', id, title: m ? m[2] : clean, artist: m ? m[1] : channel,
+             cover: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+  }
+
+  let ytReady;
+  function youtubeApi() {
+    return ytReady || (ytReady = new Promise((resolve, reject) => {
+      if (root.YT && root.YT.Player) return resolve(root.YT);
+      root.onYouTubeIframeAPIReady = () => resolve(root.YT);
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => { ytReady = null; reject(new Error('Could not reach YouTube.')); };
+      document.head.append(s);
+    }));
+  }
+
+  /* YouTube's own player will list a playlist's videos (up to 200). */
+  async function youtubePlaylistIds(list) {
+    const YT = await youtubeApi();
+    const box = document.createElement('div');
+    box.className = 'offscreen';
+    const slot = document.createElement('div');
+    box.append(slot);
+    document.body.append(box);
+    let player;
+    try {
+      return await new Promise((resolve, reject) => {
+        const until = Date.now() + 12000;
+        player = new YT.Player(slot, {
+          width: 320, height: 200, playerVars: { listType: 'playlist', list },
+          events: { onReady: function poll() {
+            const ids = player.getPlaylist && player.getPlaylist();
+            if (ids && ids.length) resolve(ids);
+            else if (Date.now() > until) reject(new Error('YouTube would not open that playlist. It has to be public or unlisted.'));
+            else setTimeout(poll, 300);
+          } },
+        });
+        setTimeout(() => reject(new Error('YouTube took too long to answer.')), 15000);
+      });
+    } finally {
+      try { player.destroy(); } catch (e) {}
+      box.remove();
+    }
+  }
+
+  function readLink(text) {
+    let u;
+    try { u = new URL(/^https?:/i.test(text) ? text : 'https://' + text); } catch (e) { return null; }
+    const host = u.hostname.replace(/^(www|m|music)\./, '');
+    const ID = /^[\w-]{11}$/;
+    if (host === 'youtu.be' || host === 'youtube.com') {
+      const v = host === 'youtu.be' ? u.pathname.slice(1)
+        : u.searchParams.get('v') || (/^\/(?:shorts|live|embed)\/([\w-]{11})/.exec(u.pathname) || [])[1];
+      const list = u.searchParams.get('list');
+      if (v && ID.test(v)) return { kind: 'yt', id: v };
+      if (list && /^[\w-]+$/.test(list)) return { kind: 'ytlist', id: list };
+      return { kind: 'bad', why: 'That YouTube link is not a video or a playlist.' };
+    }
+    if (host === 'deezer.com') {
+      const m = /\/(track|playlist|album|artist)\/(\d+)/.exec(u.pathname);
+      return m ? { kind: 'dz' + m[1], id: m[2] } : { kind: 'bad', why: 'That Deezer link is not a song, playlist, album or artist.' };
+    }
+    if (host.endsWith('deezer.com') || host === 'deezer.page.link')
+      return { kind: 'bad', why: 'Open that short Deezer link first, then paste the full address.' };
+    if (host.endsWith('spotify.com'))
+      return { kind: 'bad', why: 'Spotify needs a login to share playlists. Paste the song names instead, one per line.' };
+    if (/^https?:/i.test(text)) return { kind: 'bad', why: 'Only YouTube and Deezer links work here.' };
+    return null;
+  }
+
+  const openLink = l => ({
+    yt: async id => [await youtubeVideo(id)],
+    dztrack: async id => [await deezerTrack(id)],
+    dzplaylist: deezerPlaylist, dzalbum: deezerAlbum, dzartist: deezerArtist,
+  })[l.kind](l.id);
+
+  root.Sources = { searchSongs, searchPlaylists, deezerPlaylist, deezerTrack, freshPreview, youtubeVideo,
+                   youtubeApi, youtubePlaylistIds, readLink, openLink,
+                   key: s => s.src + s.id };
+})(window);

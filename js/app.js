@@ -312,6 +312,8 @@
     const link = lines.length === 1 && Sources.readLink(lines[0]);
     if (!link && lines.length === 1) return run(() => search(lines[0], mine));
     $('#results').replaceChildren();
+    // Several songs can share a title, so show what was found and let the host tap one.
+    if (link && link.kind === 'spotify') return run(async () => { say('Asking Spotify…'); await search(await Sources.spotifyTitle(link.id), mine); });
     if (!link || link.kind !== 'bad') { box.value = ''; fit(); }
     run(() => link ? addLink(link) : addNames(lines, mine));
   }
@@ -338,13 +340,13 @@
       try {
         const link = Sources.readLink(query);
         if (link && link.kind === 'bad') throw new Error(link.why);
-        if (link && !['yt', 'dztrack', 'apple'].includes(link.kind)) throw new Error('That is a whole playlist, not a song.');
+        if (link && !['yt', 'dztrack', 'apple', 'spotify'].includes(link.kind)) throw new Error('That is a whole playlist, not a song.');
         const [song] = link ? await Sources.openLink(link) : await Sources.searchSongs(query, 1);
         if (!song) throw new Error('Nothing found.');
         if (screen !== 'setup') return;
         const n = songs.length;
         addSongs([{ ...song, by: { uid: msg.uid, name: msg.name } }]);
-        heardSong(songs.length > n ? `${msg.name} added ${song.title}.` : `${msg.name} asked for ${song.title}, which is already in.`);
+        heardSong(songs.length > n ? `${msg.name} added ${song.title} by ${song.artist}.` : `${msg.name} asked for ${song.title}, which is already in.`);
       } catch (e) { heardSong(`${msg.name}'s song wasn't added. ${e.message}`); } // they can try again
       finally { asked.set(msg.uid, asked.get(msg.uid) - 1); waiting--; await sleep(120); }
     });
@@ -352,7 +354,7 @@
   /* The page where viewers look a song up */
   const songPage = () => new URL('song.html' + (set.channel ? '#' + set.channel : ''), location.href).href;
   $('#copy-invite').onclick = async () => {
-    const text = `Send your song! Type !song and its name or link (YouTube, Deezer, Apple Music), or find it here: ${songPage()}`;
+    const text = `Send your song! Type !song and its name or link (YouTube, Spotify, Apple Music, Deezer), or find it here: ${songPage()}`;
     try { await navigator.clipboard.writeText(text); $('#copy-invite').textContent = 'Copied. Paste it in your chat'; setTimeout(() => { $('#copy-invite').textContent = 'Copy a message for chat'; }, 3000); } catch (e) { prompt('Copy this:', text); }
   };
   function drawChatSongs() {

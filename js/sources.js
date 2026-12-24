@@ -66,6 +66,14 @@
     if (!song) throw new Error(`No playable version of ${r.trackName} was found.`);
     return song;
   }
+  /* Spotify only gives out a song's title, so the artist is a best guess. */
+  async function spotifyTitle(id) {
+    let r;
+    try { r = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/track/' + id), { signal: AbortSignal.timeout(10000) }); }
+    catch (e) { throw new Error('Could not reach Spotify. Use the song\'s name instead.'); }
+    if (!r.ok) throw new Error('Spotify could not find that song.');
+    return (await r.json()).title;
+  }
   /* Preview links stop working after about 15 minutes, so get one right before playing. */
   async function freshPreview(id) {
     const t = await jsonp(`track/${id}`);
@@ -153,19 +161,22 @@
       const id = u.searchParams.get('i') || (/\/song\/(?:[^/]+\/)?(\d+)/.exec(u.pathname) || [])[1];
       return id && /^\d+$/.test(id) ? { kind: 'apple', id } : { kind: 'bad', why: 'That Apple Music link is not a single song.' };
     }
-    if (host.endsWith('spotify.com'))
-      return { kind: 'bad', why: 'Spotify links can\'t be opened without a login. Use the song\'s name instead.' };
-    if (/^https?:/i.test(text)) return { kind: 'bad', why: 'Only YouTube, Deezer and Apple Music links work here.' };
+    if (host.endsWith('spotify.com')) {
+      const m = /\/track\/(\w{22})/.exec(u.pathname);
+      return m ? { kind: 'spotify', id: m[1] } : { kind: 'bad', why: 'From Spotify, only links to single songs work. For a playlist, paste the song names, one per line.' };
+    }
+    if (/^https?:/i.test(text)) return { kind: 'bad', why: 'Only YouTube, Spotify, Apple Music and Deezer links work here.' };
     return null;
   }
 
   const openLink = l => ({
     yt: async id => [await youtubeVideo(id)],
     dztrack: async id => [await deezerTrack(id)], apple: async id => [await appleSong(id)],
+    spotify: async id => searchSongs(await spotifyTitle(id), 1),
     dzplaylist: deezerPlaylist, dzalbum: deezerAlbum, dzartist: deezerArtist,
   })[l.kind](l.id);
 
   root.Sources = { searchSongs, searchPlaylists, deezerPlaylist, deezerTrack, freshPreview, youtubeVideo,
-                   youtubeApi, youtubePlaylistIds, readLink, openLink,
+                   youtubeApi, youtubePlaylistIds, readLink, openLink, spotifyTitle,
                    key: s => s.src + s.id };
 })(window);

@@ -27,8 +27,9 @@
     try {
       const link = Sources.readLink(q);
       if (link && link.kind === 'bad') throw new Error(link.why);
-      if (link && !['yt', 'dztrack', 'apple'].includes(link.kind)) throw new Error('That is a whole playlist. Send one song.');
-      const list = link ? await Sources.openLink(link) : await Sources.searchSongs(q);
+      if (link && !['yt', 'dztrack', 'apple', 'spotify'].includes(link.kind)) throw new Error('That is a whole playlist. Send one song.');
+      const list = link && link.kind === 'spotify' ? await Sources.searchSongs(await Sources.spotifyTitle(link.id))
+        : link ? await Sources.openLink(link) : await Sources.searchSongs(q);
       if (my !== job) return;
       $('#say').textContent = list.length ? '' : 'Nothing found. Try the artist and the title.';
       $('#found').replaceChildren(...list.map(row));

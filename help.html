@@ -13,10 +13,10 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=6">
-<link rel="stylesheet" href="css/style.css?v=6">
-<link rel="stylesheet" href="css/themes.css?v=6">
-<link rel="stylesheet" href="css/site.css?v=6">
+<link rel="stylesheet" href="css/fonts.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/themes.css?v=7">
+<link rel="stylesheet" href="css/site.css?v=7">
 </head>
 <body>
 <header class="site-nav">
@@ -50,7 +50,7 @@
       <tr><th scope="row">!allin 1</th><td>Your vote counts as three. Once a game. If your side loses, you lose points.</td></tr>
       <tr><th scope="row">!pick 7</th><td>Before the first round: guess which song wins it all, for five points.</td></tr>
       <tr><th scope="row">!rematch</th><td>After a result: ask to play it again. It takes 40% of the people who voted, once a game.</td></tr>
-      <tr><th scope="row">!song name</th><td>Before the game starts: add a song by name or link (YouTube, Deezer or Apple Music). A link on its own works too. Earn two points every time your song wins a round.</td></tr>
+      <tr><th scope="row">!song name</th><td>Before the game starts: add a song by name or link (YouTube, Spotify, Apple Music or Deezer). A link on its own works too. Earn two points every time your song wins a round.</td></tr>
       <tr><th scope="row">!next</th><td>Streamer and moderators only: go to the next step.</td></tr>
     </table>
     <p><button type="button" class="btn" id="copy">Copy a message for your chat</button> <span id="copied" role="status"></span></p>
@@ -64,7 +64,8 @@
     <details><summary>Links from viewers don't show up</summary><p>Twitch can remove links before anyone sees them. In your Twitch settings, under Moderation, turn off "Block hyperlinks", or ask viewers to type <b>!song</b> and the name instead.</p></details>
     <details><summary>A YouTube video won't play</summary><p>Some owners don't allow their videos on other sites. Pick the winner yourself with "1 wins" or "2 wins", or swap the song for its Deezer version.</p></details>
     <details><summary>Songs stop after 30 seconds</summary><p>Deezer gives out 30-second previews. For longer clips, use YouTube links and set "Play each song for" to "Until I stop it".</p></details>
-    <details><summary>My Spotify playlist won't open</summary><p>Spotify only shares playlists with sites you log in to. Copy the song names and paste them into the search box, one per line, and Earfight finds them for you.</p></details>
+    <details><summary>A Spotify link added the wrong song</summary><p>Spotify tells Earfight the title but not the artist, so a common title can bring up someone else's song. Remove it, and search with the artist and the title.</p></details>
+    <details><summary>My Spotify playlist won't open</summary><p>Links to single songs work, but Spotify only shares playlists with sites you log in to. Copy the song names and paste them into the search box, one per line, and Earfight finds them for you.</p></details>
     <details><summary>I closed the page in the middle of a game</summary><p>Open <a href="play.html">Start a game</a> in the same browser and choose "Carry on". You pick up at the round you left.</p></details>
     <details><summary>Can several streamers play at once?</summary><p>Yes. Every game runs in its own streamer's browser and listens only to that channel's chat.</p></details>
   </section>
@@ -75,8 +76,8 @@
   <p>Not run by Twitch, Deezer or YouTube.</p>
 </footer>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
-<script src="js/help.js?v=6"></script>
+<script src="js/ui.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
+<script src="js/help.js?v=7"></script>
 </body>
 </html>

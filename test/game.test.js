@@ -101,7 +101,7 @@ test('one vote per battle when votes are final', () => {
 test('songs from chat: a name, a link, or a link in a sentence', () => {
   const p = G.parseChat, song = q => ({ type: 'song', query: q });
   assert.deepEqual(p('!song toto africa'), song('toto africa'));
-  for (const l of ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtu.be/dQw4w9WgXcQ', 'https://www.deezer.com/track/3135553', 'https://music.apple.com/us/album/x/1?i=2']) {
+  for (const l of ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtu.be/dQw4w9WgXcQ', 'https://www.deezer.com/track/3135553', 'https://music.apple.com/us/album/x/1?i=2', 'https://open.spotify.com/intl-el/track/4cOdK2wGLETKBW3PvgPWqT?si=a']) {
     assert.deepEqual(p(l), song(l)); assert.deepEqual(p(`play this ${l} please`), song(l));
   }
   for (const x of ['https://example.com/a', 'i love youtube', '1 youtube']) assert.equal(p(x), null);

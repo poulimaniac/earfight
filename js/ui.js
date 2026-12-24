@@ -29,20 +29,25 @@
 
   const LOOKS = { inks: 'Two inks', teletext: 'Teletext', poster: 'Fight poster', sleeve: 'Jazz sleeve' };
 
+  /* One song's side of the screen: its record, its number, its name and its votes. */
+  function corner(side, cover, title, artist, votes, video) {
+    return h('div.in', {},
+      h('div.record' + (video ? '.has-video' : ''), {}, h('div.disc', {}, h('i')), h('div.cover' + (video ? '.video' : ''), {}, cover)),
+      h('div.num', { 'aria-hidden': 'true' }, h('small', {}, 'Type'), side + 1),
+      h('div.words', {}, h('h2' + (title.length > 22 ? '.long' : ''), { lang: lang(title) }, title), h('p.artist', {}, artist)),
+      h('div.tally', {}, h('ul.wall', { 'aria-hidden': 'true' }), h('p.votes', {}, votes)));
+  }
+
   /* A round of the game at any size, drawn with the real game's styles. */
   function round(look, songs, votes) {
-    const half = side => h('div.half.' + (side ? 'green' : 'pink'), {}, h('div.in', {},
-      h('div.top', {}, h('div.num', {}, side + 1), h('div.cover', {}, img(songs[side].cover))),
-      h('h2' + (songs[side].title.length > 22 ? '.long' : ''), { lang: lang(songs[side].title) }, songs[side].title),
-      h('p.artist', {}, songs[side].artist),
-      h('p.votes', {}, votes[side], h('small', {}, votes[side] === 1 ? ' vote' : ' votes')),
-      h('ul.wall', {})));
+    const half = side => h('div.half.' + (side ? 'green' : 'pink'), {}, corner(side, img(songs[side].cover), songs[side].title, songs[side].artist,
+      [votes[side], h('small', {}, votes[side] === 1 ? 'vote' : 'votes')]));
     const el = h('div.round-demo', { 'data-look': look }, h('div.ring', {}, half(0), half(1)));
     el.firstChild.style.setProperty('--split', splitFor(votes) + '%');
     return el;
   }
   /* The line between the songs is the vote count. A few phantom votes keep the first one from slamming it across. */
-  function splitFor(t) { return Math.min(74, Math.max(26, 100 * (t[0] + 2) / (t[0] + t[1] + 4))); }
+  function splitFor(t) { return Math.min(66, Math.max(34, 100 * (t[0] + 2) / (t[0] + t[1] + 4))); }
 
   /* A ready-made lineup as a record-crate tile. */
   function tile(l, href, onclick) {
@@ -70,5 +75,5 @@
     } catch (e) { if (current === btn) { stopListening(); btn.textContent = 'No sound'; } }
   }
 
-  root.UI = { h, plural, lang, store, img, LOOKS, round, splitFor, tile, listen, stopListening };
+  root.UI = { h, plural, lang, store, img, LOOKS, corner, round, splitFor, tile, listen, stopListening };
 })(window);

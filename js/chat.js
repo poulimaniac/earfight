@@ -94,6 +94,9 @@
     }
   }
 
+  const NAMES = ['petros_gr', 'basslinebetty', 'tapehiss', 'oldgregg', 'vinylvera', 'sk8erhoi', 'quietstorm', 'ninjawaffle', 'kixx', 'mod_kat', 'yiannis99', 'dropd',
+    'loudmarta', 'eleni_k', 'tinyrobot', 'bsideben', 'humbucker', 'nightbus7', 'maria_t', 'cowbellguy'];
+
   /* Pretend viewers, for trying the game without going live. */
   class PracticeChat {
     constructor(onMessage) { this.onMessage = onMessage; this.lean = 0.5; }
@@ -101,18 +104,18 @@
       this.stop();
       this.timer = setInterval(() => {
         if (Math.random() < 0.02) this.lean = 0.25 + Math.random() * 0.5;
-        const n = 1 + Math.floor(Math.random() * 48);
+        const n = 1 + Math.floor(Math.random() * 60);
         const side = Math.random() < this.lean ? 1 : 2;
         const r = Math.random();
         const text = r < 0.02 ? '!allin ' + side : r < 0.05 ? '!pick ' + (1 + Math.floor(Math.random() * 16))
                    : r < 0.07 ? '!rematch' : String(side);
-        this.onMessage({ uid: 'practice' + n, name: 'practice_' + n, mod: false, text });
+        this.onMessage({ uid: 'practice' + n, name: NAMES[n % 20] + (n < 20 ? '' : Math.floor(n / 20) + 1), mod: false, text });
       }, 260);
     }
     stop() { clearInterval(this.timer); this.timer = null; }
     get on() { return !!this.timer; }
   }
 
-  root.Chat = { TwitchChat, PracticeChat, cleanChannel, parseLine };
+  root.Chat = { TwitchChat, PracticeChat, NAMES, cleanChannel, parseLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Chat;
 })(typeof window !== 'undefined' ? window : globalThis);

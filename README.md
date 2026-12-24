@@ -22,7 +22,7 @@ Keys: **Space** next step, **B** bracket, **H** hide controls.
 
 | Message | What it does |
 | --- | --- |
-| `1` or `2` (also `left`, `right`) | Vote. Voting again changes your vote. |
+| `1` or `2` (also `left`, `right`) | Vote, once per battle. The streamer can allow changing it. |
 | `!allin 1` | Counts as three votes. Once a game. Lose and it costs you points. |
 | `!pick 7` | Before round one: guess the overall winner for 5 points. |
 | `!rematch` | After a result: replay it if 40% of voters agree. Once a game. |
@@ -49,3 +49,6 @@ Looks: `css/themes.css`. Each one is a block of CSS under `[data-look=name]`; ad
 
 Fonts: Sofia Sans, Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
 `plain-zero.woff2` is one glyph made from Handjet.
+
+The 3D gloves and ear are in `js/arena.js`, drawn with [three.js](https://threejs.org) (MIT licence). `lib/three.js` holds only the
+parts used here. `js/models.js` has the shapes, and `js/sfx.js` makes the sounds. Without WebGL the flat logo is shown instead.

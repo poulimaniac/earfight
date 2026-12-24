@@ -26,9 +26,11 @@
 
   /* One vote per person. Changing your mind is fine, unless you went all in. */
   class Ballot {
-    constructor() { this.votes = new Map(); }
+    /* final: the first vote stands. The same person can still go all in on the side they chose. */
+    constructor(final) { this.votes = new Map(); this.final = !!final; }
     cast(uid, name, side, allin) {
       const old = this.votes.get(uid);
+      if (old && this.final && !(allin && old.side === side)) return false;
       if (old && old.allin) return false;
       if (old && old.side === side && !allin) return false;
       this.votes.set(uid, { name, side, allin: !!allin });

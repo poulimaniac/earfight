@@ -9,15 +9,18 @@
 <meta name="theme-color" content="#093d2c">
 <meta property="og:title" content="Set up a game: Earfight">
 <meta property="og:description" content="Set up a song tournament for your Twitch chat.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff9dbb' d='M0 0h19v32H0z'/%3E%3Cpath fill='%23093d2c' d='M19 0h13v32H19z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/fonts.css?v=2">
-<link rel="stylesheet" href="css/style.css?v=2">
-<link rel="stylesheet" href="css/themes.css?v=2">
-<link rel="stylesheet" href="css/site.css?v=2">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/fonts.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/themes.css?v=4">
+<link rel="stylesheet" href="css/site.css?v=4">
 </head>
 <body data-screen="setup">
 <header class="site-nav">
-  <a class="mark" href="./">Earfight</a>
+  <a class="mark" href="./"><img src="img/mark.svg" alt="" width="56" height="45">Earfight</a>
   <nav aria-label="Site">
     <a href="lineups.html">Lineups</a>
     <a href="games.html">My games</a>
@@ -114,7 +117,10 @@
   <div class="ring">
     <section class="half pink"></section>
     <section class="half green"></section>
+    <div class="ref" aria-hidden="true"><img src="img/sticker.svg" alt=""></div>
     <div id="clock" hidden></div>
+    <div id="card" role="status"></div>
+    <div id="shouts" aria-hidden="true"></div>
   </div>
   <nav class="bar" aria-label="Host controls">
     <button type="button" id="go" class="solid"></button>
@@ -136,12 +142,16 @@
 </div>
 
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=2"></script>
-<script src="js/game.js?v=2"></script>
-<script src="js/chat.js?v=2"></script>
-<script src="js/sources.js?v=2"></script>
-<script src="js/player.js?v=2"></script>
-<script src="js/lineups.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/ui.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
+<script src="js/chat.js?v=4"></script>
+<script src="js/sources.js?v=4"></script>
+<script src="js/player.js?v=4"></script>
+<script src="js/lineups.js?v=4"></script>
+<script src="lib/three.js?v=4"></script>
+<script src="js/models.js?v=4"></script>
+<script src="js/arena.js?v=4"></script>
+<script src="js/sfx.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

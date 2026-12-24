@@ -84,3 +84,16 @@ test('twitch lines and channel names', () => {
   assert.strictEqual(C.cleanChannel('https://www.twitch.tv/Some_One?x=1'), 'some_one');
   assert.strictEqual(C.cleanChannel('bad name!'), null);
 });
+
+test('one vote per battle when votes are final', () => {
+  const b = new G.Ballot(true);
+  assert.equal(b.cast('a', 'A', 0, false), true);
+  assert.equal(b.cast('a', 'A', 1, false), false);
+  assert.equal(b.cast('a', 'A', 1, true), false);
+  assert.deepEqual(b.tally(), [1, 0]);
+  assert.equal(b.cast('a', 'A', 0, true), true);
+  assert.deepEqual(b.tally(), [3, 0]);
+  b.clear(); // the next battle
+  assert.equal(b.cast('a', 'A', 1, false), true);
+  assert.deepEqual(b.tally(), [0, 1]);
+});

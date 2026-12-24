@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help: Earfight</title>
+<meta name="description" content="How to run Earfight on stream, what chat can type, and fixes for common problems.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#093d2c">
+<meta property="og:title" content="Help: Earfight">
+<meta property="og:description" content="How to run Earfight on stream, what chat can type, and fixes for common problems.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff9dbb' d='M0 0h19v32H0z'/%3E%3Cpath fill='%23093d2c' d='M19 0h13v32H19z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/themes.css?v=2">
+<link rel="stylesheet" href="css/site.css?v=2">
+</head>
+<body>
+<header class="site-nav">
+  <a class="mark" href="./">Earfight</a>
+  <nav aria-label="Site">
+    <a href="lineups.html">Lineups</a>
+    <a href="games.html">My games</a>
+    <a href="help.html" aria-current=page>Help</a>
+  </nav>
+  <a class="btn" href="play.html">Start a game</a>
+</header>
+
+<main class="wide help">
+  <h1>Help</h1>
+  <nav aria-label="On this page"><a href="#stream">Put it on stream</a><a href="#chat">What chat can type</a><a href="#twists">Twists</a><a href="#fix">Fix a problem</a></nav>
+
+  <section id="stream"><h2>Put it on stream</h2>
+    <ol>
+      <li><a href="play.html">Set up a game</a> in Chrome, Edge or Firefox on your streaming computer.</li>
+      <li>In OBS, add a <b>Window Capture</b> source and choose that browser window.</li>
+      <li>Add its sound: <b>Application Audio Capture</b> on Windows, or your usual desktop audio.</li>
+      <li>Start the game and press <kbd>H</kbd> to hide the host controls. Press it again to bring them back.</li>
+      <li>Press <kbd>Space</kbd> to move on, or let the clock do it. <kbd>B</kbd> shows the bracket.</li>
+    </ol>
+    <p>Viewers hear the music a few seconds after you do, so give votes at least 25 seconds.</p>
+  </section>
+
+  <section id="chat"><h2>What chat can type</h2>
+    <table>
+      <tr><th scope="row">1 or 2</th><td>Vote. Voting again changes your vote. <i>left</i> and <i>right</i> work too.</td></tr>
+      <tr><th scope="row">!allin 1</th><td>Your vote counts as three. Once a game. If your side loses, you lose points.</td></tr>
+      <tr><th scope="row">!pick 7</th><td>Before the first round: guess which song wins it all, for five points.</td></tr>
+      <tr><th scope="row">!rematch</th><td>After a result: ask to play it again. It takes 40% of the people who voted, once a game.</td></tr>
+      <tr><th scope="row">!song name</th><td>While the streamer sets up: add a song by name or YouTube link. One each. Earn two points every time it wins a round.</td></tr>
+      <tr><th scope="row">!next</th><td>Streamer and moderators only: go to the next step.</td></tr>
+    </table>
+    <p><button type="button" class="btn" id="copy">Copy a message for your chat</button> <span id="copied" role="status"></span></p>
+    <blockquote id="chat-text">Song battle! Type 1 for the left song or 2 for the right one. !allin 1 or !allin 2 counts as three votes, but only once, so pick your moment.</blockquote>
+  </section>
+
+  <section id="twists"><h2>Twists</h2><table id="twist-table"></table></section>
+
+  <section id="fix"><h2>Fix a problem</h2>
+    <details><summary>Votes aren't showing up</summary><p>On the Channel step, type anything in your Twitch chat. It should appear under "Last heard in chat". If it doesn't, check the spelling of the channel name and press Connect again. A strict ad blocker or work network can also block Twitch chat.</p></details>
+    <details><summary>A YouTube video won't play</summary><p>Some owners don't allow their videos on other sites. Pick the winner yourself with "1 wins" or "2 wins", or swap the song for its Deezer version.</p></details>
+    <details><summary>Songs stop after 30 seconds</summary><p>Deezer gives out 30-second previews. For longer clips, use YouTube links and set "Play each song for" to "Until I stop it".</p></details>
+    <details><summary>My Spotify playlist won't open</summary><p>Spotify only shares playlists with sites you log in to. Copy the song names and paste them into the search box, one per line, and Earfight finds them for you.</p></details>
+    <details><summary>I closed the page in the middle of a game</summary><p>Open <a href="play.html">Start a game</a> in the same browser and choose "Carry on". You pick up at the round you left.</p></details>
+    <details><summary>Can several streamers play at once?</summary><p>Yes. Every game runs in its own streamer's browser and listens only to that channel's chat.</p></details>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <p><b>Earfight</b> runs in your browser. No account, and nothing you do here is sent to us.</p>
+  <p>Music previews by Deezer, videos by YouTube. Earfight isn't run by Twitch, Deezer or YouTube.</p>
+</footer>
+<noscript>Earfight needs JavaScript.</noscript>
+<script src="js/ui.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/help.js?v=2"></script>
+</body>
+</html>

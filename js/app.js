@@ -4,28 +4,10 @@
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
 
-  /* Everything from chat, Deezer and YouTube goes on the page as plain text through here. */
-  function h(tag, props, ...kids) {
-    const [name, ...classes] = tag.split('.');
-    const el = document.createElement(name);
-    if (classes.length) el.className = classes.join(' ');
-    for (const [k, v] of Object.entries(props || {})) {
-      if (k.startsWith('on')) el[k] = v; else if (v !== undefined && v !== null) el.setAttribute(k, v);
-    }
-    el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false).map(k => k.nodeType ? k : String(k)));
-    return el;
-  }
-  // Lets the browser drop accents when a look puts Greek titles in capitals.
-  const lang = t => /[\u0370-\u03ff]/.test(t) ? 'el' : null;
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const { h, plural, lang, store, LOOKS, listen, stopListening } = UI;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* ---------- Saved state ---------- */
-  const store = {
-    get(k) { try { return JSON.parse(localStorage.getItem('earfight.' + k)); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem('earfight.' + k, JSON.stringify(v)); } catch (e) {} },
-    del(k) { try { localStorage.removeItem('earfight.' + k); } catch (e) {} },
-  };
   const set = Object.assign({
     size: 16, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
     twists: Object.keys(Game.TWISTS), allin: true, rematch: true, veto: true, requests: false,
@@ -36,28 +18,41 @@
 
   let game = null;
   let screen = 'setup';
+  let step_ = 1;
   function show(name) {
     screen = document.body.dataset.screen = name;
+    stopListening();
     for (const m of $$('main')) m.hidden = m.id !== name;
     scrollTo(0, 0);
   }
 
   /* ---------- Chat ---------- */
+  let chatState = '';
   const twitch = new Chat.TwitchChat(onChat, (state, ch) => {
     const text = {
       connecting: `Connecting to ${ch}…`,
-      live: `Reading chat in ${ch}.`,
+      live: `Connected to ${ch}. Type something in your chat and it shows up here.`,
       missing: `Can't find a channel called ${ch}. Check the spelling.`,
       lost: `Lost the connection to ${ch}. Trying again…`,
     }[state];
+    chatState = state;
     $('#chat-status').textContent = text;
     chatTrouble = state === 'lost' ? text : '';
     dirty = true;
+    drawSums();
   });
   const practice = new Chat.PracticeChat(onChat);
   let chatTrouble = '';
 
+  /* Shows the last few messages, so the streamer can see the connection works. */
+  let heard = [];
+  function drawHeard() {
+    $('#heard').replaceChildren(...(heard.length ? heard.map(m => h('li', {}, h('b', {}, m.name), ' ', m.text))
+      : [h('li.none', {}, 'Nothing yet. Once you connect, new messages appear here, so you know votes will count.')]));
+  }
+
   function onChat(msg) {
+    if (screen === 'setup') { heard = [msg, ...heard].slice(0, 6); if (step_ === 1) drawHeard(); }
     const cmd = Game.parseChat(msg.text);
     if (!cmd) return;
     if (cmd.type === 'song') return request(msg, cmd.query);
@@ -89,28 +84,79 @@
     } else if (cmd.type === 'next' && msg.mod && !$('#bracket').open) next();
   }
 
-  $('#channel-form').onsubmit = e => {
-    e.preventDefault();
-    const raw = $('#channel').value;
-    if (!raw.trim()) { twitch.disconnect(); set.channel = ''; saveSettings(); $('#chat-status').textContent = 'Not connected.'; return; }
+  function connect(raw) {
     const ch = Chat.cleanChannel(raw);
-    if (!ch) { $('#chat-status').textContent = 'That isn\'t a Twitch channel name.'; return; }
+    if (!ch) { $('#chat-status').textContent = raw.trim() ? 'That isn\'t a Twitch channel name.' : 'Type your channel name first.'; return; }
     $('#channel').value = set.channel = ch;
     saveSettings();
     stopPractice();
+    heard = []; drawHeard();
     twitch.connect(ch);
-  };
-  function stopPractice() { practice.stop(); $('#practice').textContent = 'Try it with a pretend chat'; }
+  }
+  $('#channel-form').onsubmit = e => { e.preventDefault(); connect($('#channel').value); };
+  function stopPractice() { practice.stop(); $('#practice').textContent = 'Use a pretend chat'; }
   $('#practice').onclick = () => {
-    if (practice.on) { stopPractice(); $('#chat-status').textContent = 'Pretend chat is off.'; return; }
-    twitch.disconnect();
+    heard = []; drawHeard();
+    if (practice.on) { stopPractice(); $('#chat-status').textContent = 'Pretend chat is off.'; drawSums(); return; }
+    twitch.disconnect(); chatState = '';
     practice.start();
     $('#practice').textContent = 'Stop the pretend chat';
     $('#chat-status').textContent = 'Pretend chat is on: 48 made-up viewers who vote at random.';
+    drawSums();
   };
 
+  /* ---------- Steps ---------- */
+  const STEPS = [1, 2, 3];
+  function goStep(n) {
+    step_ = n;
+    stopListening();
+    for (const i of STEPS) {
+      $('#step-' + i).hidden = i !== n;
+      if (i === n) $('#tab-' + i).setAttribute('aria-current', 'step'); else $('#tab-' + i).removeAttribute('aria-current');
+    }
+    $('#back').style.visibility = n === 1 ? 'hidden' : '';
+    $('#next').hidden = n === 3;
+    $('#start').hidden = n !== 3;
+    if (n === 1) drawHeard();
+    if (n === 2) drawLineup();
+    drawSums();
+    scrollTo(0, 0);
+  }
+  STEPS.forEach(i => { $('#tab-' + i).onclick = () => goStep(i); });
+  $('#next').onclick = () => goStep(step_ + 1);
+  $('#back').onclick = () => goStep(step_ - 1);
+
+  function presetName() {
+    const hit = Object.values(PRESETS).find(p => ['clip', 'voteTime', 'twistRate'].every(k => p[k] === set[k]));
+    return hit ? hit.name : 'Your own rules';
+  }
+  function minutes() {
+    if (!set.clip || !set.voteTime) return null;
+    const n = Math.max(2, Math.min(songs.length || set.size, set.size));
+    return Math.max(1, Math.round((n - 1) * (2 * set.clip + set.voteTime + 12) / 60));
+  }
+  /* The line under each step's name, and the note beside the button */
+  function drawSums() {
+    $('#sum-1').textContent = practice.on ? 'Pretend chat' : !set.channel ? 'Not connected'
+      : { live: `Reading ${set.channel}`, connecting: 'Connecting…', missing: 'Channel not found', lost: 'Reconnecting…' }[chatState] || set.channel;
+    $('#sum-2').textContent = `${songs.length} of ${set.size} songs`;
+    $('#sum-3').textContent = `${presetName()}, ${LOOKS[set.look]}`;
+    const over = songs.length - set.size, m = minutes();
+    const chatless = !practice.on && chatState !== 'live';
+    $('#start-note').textContent =
+      step_ === 1 ? (chatless ? 'You can also connect later.' : '')
+      : songs.length < 2 ? 'Add at least two songs.'
+      : over > 0 ? `Remove ${plural(over, 'song')} or pick a bigger game.`
+      : step_ === 2 ? (songs.length < set.size ? `Room for ${set.size - songs.length} more.` : 'The lineup is full.')
+      : [m ? `About ${plural(m, 'minute')}.` : '', chatless ? 'No chat connected, so you pick the winners.' : ''].join(' ').trim();
+    // On a phone the lineup is a long way down, so offer a shortcut.
+    if (step_ === 2 && songs.length) $('#start-note').append(' ', h('button.link.jump', { type: 'button', onclick() { $('.lineup-box').scrollIntoView(); } }, 'See it'));
+    $('#start').disabled = songs.length < 2 || over > 0;
+  }
+
   /* ---------- Look ---------- */
-  function applyLook() { document.documentElement.dataset.look = set.look; }
+  if (!LOOKS[set.look]) set.look = 'inks';
+  function applyLook() { $('#stage').dataset.look = set.look; }
   applyLook();
   // Teletext had chunky pixels, so it gets a tiny cover blown up.
   const coverUrl = s => set.look === 'teletext' ? s.cover.replace('500x500', '56x56') : s.cover;
@@ -128,26 +174,59 @@
     return { added, dupes, full: songs.length >= set.size };
   }
   const cover = s => h('img', { src: coverUrl(s), alt: '', loading: 'lazy', onerror() { this.style.visibility = 'hidden'; } });
+  const thumb = s => UI.img(s.cover);
   const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, s.artist, extra ? ` · ${extra}` : ''));
+  const hearBtn = s => s.src === 'dz' ? h('button', { type: 'button', 'aria-label': `Listen to ${s.title}`, onclick() { listen(this, s); } }, 'Listen') : h('span', {});
 
   function drawLineup() {
     store.set('songs', songs);
     $('#lineup-count').textContent = `${songs.length}/${set.size}`;
     const list = $('#lineup');
-    const atEnd = list.scrollTop + list.clientHeight > list.scrollHeight - 80;
-    list.replaceChildren(...songs.map((s, i) => h('li.song', {}, cover(s),
-      songText(s, s.by && `from ${s.by.name}`),
-      h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() { songs.splice(i, 1); drawLineup(); } }, 'Remove'))));
-    if (!songs.length) list.append(h('li.empty', {}, 'No songs yet. Paste a playlist to fill all the spots at once.'));
-    if (atEnd) list.scrollTop = list.scrollHeight;
-    const over = songs.length > set.size;
-    $('#start').disabled = songs.length < 2 || over;
-    $('#share').disabled = $('#clear').disabled = !songs.length;
-    $('#start-note').textContent = songs.length < 2 ? 'Add at least two songs.'
-      : over ? `Remove ${plural(songs.length - set.size, 'song')} or pick a bigger game.`
-      : songs.length < set.size && set.format === 'bracket' && Math.log2(songs.length) % 1 ? 'Some songs will skip the first round.' : '';
+    const grew = songs.length - list.querySelectorAll('.song').length === 1;
+    list.replaceChildren(...songs.map((s, i) => h('li.song', {}, thumb(s),
+      songText(s, s.by && `from ${s.by.name}`), hearBtn(s),
+      h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() { stopListening(); songs.splice(i, 1); drawLineup(); } }, 'Remove'))));
+    if (!songs.length) list.append(h('li.empty', {}, 'Empty so far. Add songs one by one, or tap a ready-made lineup to fill it.'));
+    if (grew) list.scrollTop = list.scrollHeight;
+    for (const id of ['#share', '#clear', '#save']) $(id).disabled = !songs.length;
+    drawSums();
   }
-  $('#clear').onclick = () => { songs = []; drawLineup(); };
+
+  /* Swapping the whole lineup can be taken back. */
+  let before = null;
+  function replaceSongs(list) {
+    before = songs.length ? songs : null;
+    $('#lineup').scrollTop = 0;
+    songs = list;
+    $('#undo').hidden = !before;
+    drawLineup();
+  }
+  $('#undo').onclick = () => { songs = before || songs; before = null; $('#undo').hidden = true; drawLineup(); say('Your old lineup is back.'); };
+  $('#clear').onclick = () => { replaceSongs([]); say('Cleared. Press Undo if you didn\'t mean to.'); };
+  $('#save-form').onsubmit = e => {
+    e.preventDefault();
+    if (!songs.length) return;
+    const saved = store.get('saved') || [];
+    const name = $('#save-name').value.trim() || `Lineup ${saved.length + 1}`;
+    const entry = { id: Date.now().toString(36), name, songs };
+    const same = saved.findIndex(l => l.name === name);
+    if (same >= 0) { if (!confirm(`Replace your saved lineup "${name}"?`)) return; saved.splice(same, 1); }
+    const ok = store.set('saved', [entry, ...saved]);
+    say(ok ? `Saved "${name}". Find it under My games.` : 'Couldn\'t save. This browser is blocking storage.');
+    $('#save-name').value = '';
+  };
+
+  async function fillFrom(id, name) {
+    say(`Opening ${name || 'the playlist'}…`);
+    const list = await Sources.deezerPlaylist(id);
+    const picked = Game.shuffle(list, Math.random).slice(0, set.size);
+    if (!picked.length) return say('That playlist is empty or gone.');
+    replaceSongs(picked);
+    say(`${plural(picked.length, 'song')} picked at random${name ? ` from ${name}` : ''}. Tap it again for a different mix.`);
+  }
+  const crate = ['3155776842', '867825522', '878989033', '1977689462', '1306931615', '5114766664', '1251129741', '1962379246'];
+  $('#tiles').replaceChildren(...crate.map(id => LINEUPS.find(l => l.id === id)).map(l => UI.tile(l, null, () => run(() => fillFrom(l.id, l.name)))),
+    h('p', {}, h('a', { href: 'lineups.html' }, 'See all lineups')));
 
   /* Adding: a link, a pasted list, or a search */
   const say = t => { $('#add-status').textContent = t; };
@@ -207,11 +286,11 @@
     say(found.length || lists.length ? '' : `Nothing found for "${q}".`);
     $('#results').replaceChildren(
       ...(found.length ? [h('h3', {}, 'Songs')] : []),
-      ...found.map(s => h('div.song', {}, cover(s), songText(s),
-        h('button', { type: 'button', onclick() { say(report(addSongs([s]))); } }, 'Add'))),
+      ...found.map(s => h('div.song', {}, thumb(s), songText(s), hearBtn(s),
+        h('button.add', { type: 'button', onclick() { say(report(addSongs([s]))); } }, 'Add'))),
       ...(lists.length ? [h('h3', {}, 'Playlists')] : []),
       ...lists.map(p => h('div.song.list', {}, h('div', {}, h('b', {}, p.title), h('small', {}, `${plural(p.count, 'song')}${p.by ? `, by ${p.by}` : ''}`)),
-        h('button', { type: 'button', onclick() { run(() => addLink({ kind: 'dzplaylist', id: p.id })); } }, 'Fill from this'))));
+        h('button.add', { type: 'button', onclick() { run(() => addLink({ kind: 'dzplaylist', id: p.id })); } }, 'Fill from this'))));
   }
   async function run(fn) { try { await fn(); } catch (e) { say(e.message); } }
 
@@ -259,43 +338,88 @@
   /* Sharing a lineup */
   $('#share').onclick = async () => {
     const url = location.href.split('#')[0] + '#lineup=' + songs.map(Sources.key).join(',');
-    try { await navigator.clipboard.writeText(url); $('#start-note').textContent = 'Link copied. Anyone who opens it gets these songs.'; }
+    try { await navigator.clipboard.writeText(url); say('Link copied. Anyone who opens it gets these songs.'); }
     catch (e) { prompt('Copy this link:', url); }
   };
-  async function openShared() {
-    const m = /^#lineup=([\w,-]+)$/.exec(location.hash);
-    if (!m) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    const keys = m[1].split(',').filter(k => /^(dz\d+|yt[\w-]{11})$/.test(k)).slice(0, 64);
+  async function openShared(text) {
+    const keys = text.split(',').filter(k => /^(dz\d+|yt[\w-]{11})$/.test(k)).slice(0, 64);
     if (!keys.length) return;
-    songs = [];
     set.size = [8, 16, 32, 64].find(n => n >= keys.length);
     drawRules();
+    replaceSongs([]);
     let gone = 0;
     for (let i = 0; i < keys.length; i += 5) {
-      say(`Loading the shared lineup… ${i} of ${keys.length}`);
+      say(`Loading the lineup… ${i} of ${keys.length}`);
       const got = await Promise.all(keys.slice(i, i + 5).map(k =>
         (k.startsWith('yt') ? Sources.youtubeVideo(k.slice(2)) : Sources.deezerTrack(k.slice(2))).catch(() => { gone++; return null; })));
       addSongs(got.filter(Boolean));
       await sleep(300);
     }
-    say(`Loaded a shared lineup of ${plural(songs.length, 'song')}.${gone ? ` ${gone} couldn't be loaded.` : ''}`);
+    say(`Loaded ${plural(songs.length, 'song')}.${gone ? ` ${gone} couldn't be loaded.` : ''}`);
+  }
+  function openSaved(id) {
+    const l = (store.get('saved') || []).find(x => x.id === id);
+    if (!l) return say('That saved lineup is gone.');
+    set.size = [8, 16, 32, 64].find(n => n >= l.songs.length) || 64;
+    drawRules();
+    replaceSongs(l.songs);
+    say(`Loaded "${l.name}".`);
+  }
+
+  /* The other pages open this one with something after the #. Returns the step to show. */
+  function openHash() {
+    const m = /^#(\w+)=(.+)$/.exec(location.hash);
+    if (!m) return set.channel ? 2 : 1;
+    history.replaceState(null, '', location.pathname + location.search);
+    const [, what, value] = m;
+    if (what === 'channel') { $('#channel').value = value; connect(value); return 1; }
+    if (what === 'look' && LOOKS[value]) { set.look = value; saveSettings(); applyLook(); drawRules(); return songs.length > 1 ? 3 : 1; }
+    if (what === 'playlist' && /^\d+$/.test(value)) run(() => fillFrom(value, (LINEUPS.find(l => l.id === value) || {}).name));
+    if (what === 'saved') openSaved(value);
+    if (what === 'lineup') run(() => openShared(value));
+    return 2;
   }
 
   /* ---------- Rules ---------- */
+  const PRESETS = {
+    quick:   { name: 'Quick',   text: 'Short clips, fast votes, no twists.', clip: 10, voteTime: 15, twistRate: 0 },
+    classic: { name: 'Classic', text: 'Time to listen, with a twist in some rounds.', clip: 20, voteTime: 25, twistRate: 0.4 },
+    chaos:   { name: 'Chaos',   text: 'Something is off in every single round.', clip: 10, voteTime: 25, twistRate: 1 },
+  };
+  function drawPresets() {
+    const now = presetName();
+    $('#presets').replaceChildren(...Object.values(PRESETS).map(p => {
+      const input = h('input', { type: 'radio', name: 'preset', onchange() {
+        for (const k of ['clip', 'voteTime', 'twistRate']) set[k] = p[k];
+        if (p.twistRate && !set.twists.length) set.twists = Object.keys(Game.TWISTS);
+        saveSettings(); drawRules(); drawSums();
+        $('#presets :checked').focus();
+      } });
+      input.checked = p.name === now;
+      return h('label.preset', {}, input, h('b', {}, p.name), h('span', {}, p.text));
+    }));
+  }
+  function drawLooks() {
+    $('#look-picker').replaceChildren(...Object.entries(LOOKS).map(([k, name], i) => {
+      const input = h('input', { type: 'radio', name: 'look', onchange() { set.look = k; saveSettings(); applyLook(); drawSums(); } });
+      input.checked = set.look === k;
+      return h('label.look-pick', {}, UI.round(k, [DEMO[i * 2], DEMO[i * 2 + 1]], [6, 4]), h('b', {}, name), input);
+    }));
+  }
   function drawRules() {
+    drawPresets(); drawLooks();
+    $('#requests').checked = set.requests;
     for (const el of $$('.opts')) {
       const key = el.dataset.key;
       el.replaceChildren(...el.dataset.opts.split(',').map(o => {
         const [raw, label] = o.split(':');
         const val = isNaN(raw) ? raw : +raw;
-        const input = h('input', { type: 'radio', name: key, value: raw, onchange() { set[key] = val; saveSettings(); drawTwists(); drawLineup(); if (key === 'look') applyLook(); } });
+        const input = h('input', { type: 'radio', name: key, value: raw, onchange() { set[key] = val; saveSettings(); drawTwists(); drawPresets(); drawLineup(); } });
         input.checked = set[key] === val;
         return h('label', {}, input, label || raw);
       }));
     }
     const powers = {
-      requests: 'Let chat add songs with !song, one each',
       allin: '!allin 1 or !allin 2 counts as three votes, once a game',
       rematch: '!rematch replays a round if 40% of voters want it, once a game',
       veto: 'You can overrule chat, once a game',
@@ -303,23 +427,25 @@
     $('#powers').replaceChildren(...Object.entries(powers).map(([k, text]) => {
       const input = h('input', { type: 'checkbox', onchange() { set[k] = this.checked; saveSettings(); } });
       input.checked = set[k];
-      return h('label', {}, input, text);
+      return h('label.check', {}, input, h('span', {}, text));
     }));
     drawTwists();
   }
+  $('#requests').onchange = e => { set.requests = e.target.checked; saveSettings(); };
   function drawTwists() {
-    $('#twist-box').hidden = !set.twistRate;
+    $('#twists').hidden = !set.twistRate;
     $('#twists').replaceChildren(...Object.entries(Game.TWISTS).map(([k, t]) => {
       const input = h('input', { type: 'checkbox', onchange() {
         set.twists = Object.keys(Game.TWISTS).filter(x => x === k ? this.checked : set.twists.includes(x)); saveSettings();
       } });
       input.checked = set.twists.includes(k);
-      return h('label', {}, input, h('span', {}, h('b', {}, t.name), ' ', t.rule));
+      return h('label.check', {}, input, h('span', {}, h('b', {}, t.name), ' ', t.rule));
     }));
   }
 
   /* ---------- Picks ---------- */
   $('#start').onclick = () => {
+    $('#unfinished').hidden = true;
     game = Game.createGame(songs.slice(), { format: set.format, twists: set.twists.slice(), twistRate: set.twistRate });
     store.set('game', game);
     $('#pick-list').replaceChildren(...game.songs.map((s, i) => h('li', {}, h('span.n', {}, i + 1), songText(s), h('span.c', {}))));
@@ -487,6 +613,8 @@
   Player.setVolume(set.volume / 100);
   $('#volume').oninput = e => { set.volume = +e.target.value; Player.setVolume(set.volume / 100); saveSettings(); };
   const toggleBar = () => document.body.classList.toggle('clean');
+  // With no keyboard there's no H key, so tapping the game brings the controls back.
+  $('.ring').onclick = () => document.body.classList.remove('clean');
   $('#hide-bar').onclick = toggleBar;
   $('#quit').onclick = () => { if (confirm('End this game? The lineup is kept.')) toSetup(); };
   function toSetup() {
@@ -494,7 +622,7 @@
     decks.forEach(d => d.unload());
     store.del('game'); game = null;
     if ($('#bracket').open) $('#bracket').close();
-    show('setup'); drawLineup();
+    show('setup'); goStep(2);
   }
 
   function drawMatch() {
@@ -593,6 +721,8 @@
     const text = [`${s.title} by ${s.artist} won the Earfight.`,
       ...top.slice(0, 3).map((e, i) => `${i + 1}. ${e.name}, ${plural(e.points, 'point')}`)].join('\n');
     store.del('game');
+    store.set('past', [{ at: Date.now(), winner: s, songs: game.songs, top: top.slice(0, 3).map(e => ({ name: e.name, points: e.points })) },
+      ...(store.get('past') || [])].slice(0, 30));
     const side = won || 0;
     const copy = h('button', { type: 'button', async onclick() {
       try { await navigator.clipboard.writeText(text); this.textContent = 'Copied'; } catch (e) { prompt('Copy this:', text); }
@@ -610,6 +740,7 @@
           h('span', {}, r.voters ? `${Math.max(...r.tally)} to ${Math.min(...r.tally)}` : '')))))),
       h('footer', {},
         h('button.big', { type: 'button', onclick: toSetup }, 'New game'), copy,
+        h('a', { href: 'games.html', style: 'color:inherit;font-weight:700' }, 'My games'),
         h('a', { href: link, target: '_blank', rel: 'noopener', style: 'color:inherit;font-weight:700' }, `Hear it in full on ${s.src === 'yt' ? 'YouTube' : 'Deezer'}`)));
     step++; setPhase('');
     show('final');
@@ -632,15 +763,14 @@
   drawRules();
   drawLineup();
   $('#channel').value = set.channel;
-  if (set.channel) twitch.connect(set.channel);
+  if (set.channel && !/^#channel=/.test(location.hash)) twitch.connect(set.channel);
   const saved = store.get('game');
   if (saved && saved.songs && saved.champion === null) {
-    const btn = h('button.link', { type: 'button', onclick() {
-      game = saved; note = ''; btn.remove();
-      startMatch();
-    } }, 'Carry on with the unfinished game');
-    $('.start-bar').append(btn);
-    $('#start').addEventListener('click', () => btn.remove());
+    $('#unfinished').hidden = false;
+    $('#carry-on').onclick = () => { $('#unfinished').hidden = true; game = saved; startMatch(); };
+    $('#drop-game').onclick = () => { store.del('game'); $('#unfinished').hidden = true; };
   }
-  openShared();
+  goStep(openHash());
+  // A link to this page from this page only changes the part after the #.
+  addEventListener('hashchange', () => { if (screen === 'setup' && location.hash) goStep(openHash()); });
 })();

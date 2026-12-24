@@ -29,8 +29,13 @@
   const playable = list => (list || []).filter(t => t.preview && t.artist);
 
   async function searchSongs(q, limit) {
-    const d = await jsonp(`search?q=${encodeURIComponent(q)}&limit=${limit || 6}`);
-    return playable(d.data).map(t => fromDeezer(t));
+    const d = await jsonp(`search?q=${encodeURIComponent(q)}&limit=${limit || 25}`);
+    // Deezer lists the same song once per album it appeared on. Keep the first.
+    const seen = new Set();
+    return playable(d.data).map(t => fromDeezer(t)).filter(s => {
+      const k = `${s.title}|${s.artist}`.toLowerCase();
+      return !seen.has(k) && seen.add(k);
+    }).slice(0, 6);
   }
   async function searchPlaylists(q) {
     const d = await jsonp(`search/playlist?q=${encodeURIComponent(q)}&limit=4`);

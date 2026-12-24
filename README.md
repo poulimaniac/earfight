@@ -40,8 +40,12 @@ Keys: **Space** next step, **B** bracket, **H** hide controls.
 
 `js/game.js` holds the rules and has no page code in it. Tests: `node --test test/*.test.js`
 
-Looks: `css/themes.css`. Each one is a block of CSS under `[data-look=name]`; add its name to the Look
-options in `index.html` to offer a new one.
+Pages: `index.html` (front page), `play.html` (setup and the game), `lineups.html`, `games.html`, `help.html`.
+Ready-made lineups are listed in `js/lineups.js`. After changing a script or stylesheet, raise the `?v=` number
+in the pages so browsers fetch the new one.
+
+Looks: `css/themes.css`. Each one is a block of CSS under `[data-look=name]`; add its name to
+`LOOKS` in `js/ui.js` to offer a new one.
 
 Fonts: Sofia Sans, Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
 `plain-zero.woff2` is one glyph made from Handjet.

@@ -1,5 +1,3 @@
-.look { margin-top: 1.4rem; grid-template-columns: 4rem 1fr; max-width: 40rem; }
-
 /* ---- Teletext. Only the eight colours a 1970s TV could make. One type size family, no curves,
         and the host buttons are the four coloured keys on the remote. ---- */
 [data-look=teletext] {
@@ -9,11 +7,9 @@
   --display: "Plain Zero", "Handjet", monospace;
   --text: "Plain Zero", "Handjet", monospace;
 }
-[data-look=teletext] body { font-size: 1.35rem; line-height: 1.2; font-weight: 500; }
+[data-look=teletext] { font-size: 1.35rem; line-height: 1.2; font-weight: 500; }
 [data-look=teletext] :is(b, strong, legend, label, h3, button) { font-weight: 700; }
 [data-look=teletext] :is(h1, h2) { font-weight: 800; line-height: .9; }
-[data-look=teletext] h1 { background: #ff0; color: #00f; width: max-content; padding: .02em .08em .06em; margin: 0; font-size: clamp(5rem, 14vw, 14rem); }
-[data-look=teletext] .lead { color: #fff; }
 [data-look=teletext] :is(.hint, .song small, #pick-list small) { color: #fff; font-size: 1.15rem; }
 [data-look=teletext] .strip { font-size: clamp(1.3rem, 1.9vw, 1.95rem); }
 [data-look=teletext] .strip #round { color: #0f0; }
@@ -39,9 +35,6 @@
 [data-look=teletext] .bar [data-replay] { background: #ff0; }
 [data-look=teletext] .bar :is([data-pick], #hide-bar) { background: #0ff; }
 [data-look=teletext] .group button + button { margin-left: 3px; }
-[data-look=teletext] .rules, [data-look=teletext] .rules .hint { font-size: 1.25rem; }
-[data-look=teletext] .rules label { color: #fff; }
-[data-look=teletext] .rules .opts label:has(:checked) { color: #ff0; }
 [data-look=teletext] .tie .out { opacity: 1; color: #f00; }
 [data-look=teletext] dialog { border: 4px solid #0ff; }
 
@@ -54,9 +47,6 @@
 }
 [data-look=poster] :is(h1, h2, .num, .votes, #clock, .big, #pick-list .n, #final h3) { font-weight: 400; }
 [data-look=poster] :is(h1, h2) { line-height: 1; }
-[data-look=poster] h1 { text-transform: uppercase; font-size: clamp(3rem, 6.9vw, 8.4rem); color: #d3201f; margin: 0; }
-[data-look=poster] .lead { font-weight: 800; border-block: 4px solid; padding: .5rem 0; margin-top: .6rem; max-width: 40rem; }
-[data-look=poster] .lineup-head h2 { font-size: 2.6rem; }
 [data-look=poster] :is(#picks h2, .half h2, #final h2) { text-transform: uppercase; }
 [data-look=poster] #picks h2 { color: #d3201f; font-size: clamp(2.4rem, 5.6vw, 6rem); }
 [data-look=poster] #pick-list .n { font-size: 1.7em; line-height: 1; color: #d3201f; }
@@ -92,12 +82,10 @@
   --display: "Gothic A1", "Franklin Gothic Medium", sans-serif;
   --text: "Gothic A1", "Franklin Gothic Medium", sans-serif;
 }
-[data-look=sleeve] body { font-size: 1rem; font-weight: 500; }
+[data-look=sleeve] { font-size: 1rem; font-weight: 500; }
 [data-look=sleeve] :is(b, strong, legend, h3, label, button) { font-weight: 900; }
 [data-look=sleeve] :is(h1, h2, .votes, .big, #final h3) { text-transform: lowercase; letter-spacing: -.055em; }
-[data-look=sleeve] h1 { font-size: clamp(4rem, 12.6vw, 13rem); color: #0b5fa5; line-height: .95; margin: -.12em 0 0 -.06em; }
 [data-look=sleeve] h2 { line-height: .98; }
-[data-look=sleeve] .lineup-head h2 { font-size: 2.8rem; }
 [data-look=sleeve] #picks h2 { font-size: clamp(2.6rem, 6.4vw, 7rem); color: #0b5fa5; }
 [data-look=sleeve] #pick-list .n { font-size: 1.8em; line-height: 1; letter-spacing: -.06em; }
 [data-look=sleeve] #pick-list.many .n { font-size: 1.2em; }
@@ -125,3 +113,4 @@
 [data-look=sleeve] #final h2.long { font-size: clamp(2rem, min(5vw, 9vh), 6rem); }
 [data-look=sleeve] #final h3 { font-size: 1.7rem; }
 @media (min-aspect-ratio: 1/1) { [data-look=poster] #clock { top: 84%; } }
+[data-look=poster] :is(.votes, #clock) { font-variant-numeric: normal; }

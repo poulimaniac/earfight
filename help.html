@@ -13,10 +13,10 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=5">
-<link rel="stylesheet" href="css/style.css?v=5">
-<link rel="stylesheet" href="css/themes.css?v=5">
-<link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/fonts.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/themes.css?v=6">
+<link rel="stylesheet" href="css/site.css?v=6">
 </head>
 <body>
 <header class="site-nav">
@@ -50,7 +50,7 @@
       <tr><th scope="row">!allin 1</th><td>Your vote counts as three. Once a game. If your side loses, you lose points.</td></tr>
       <tr><th scope="row">!pick 7</th><td>Before the first round: guess which song wins it all, for five points.</td></tr>
       <tr><th scope="row">!rematch</th><td>After a result: ask to play it again. It takes 40% of the people who voted, once a game.</td></tr>
-      <tr><th scope="row">!song name</th><td>While the streamer sets up: add a song by name or YouTube link. One each. Earn two points every time it wins a round.</td></tr>
+      <tr><th scope="row">!song name</th><td>Before the game starts: add a song by name or link (YouTube, Deezer or Apple Music). A link on its own works too. Earn two points every time your song wins a round.</td></tr>
       <tr><th scope="row">!next</th><td>Streamer and moderators only: go to the next step.</td></tr>
     </table>
     <p><button type="button" class="btn" id="copy">Copy a message for your chat</button> <span id="copied" role="status"></span></p>
@@ -60,7 +60,8 @@
   <section id="twists"><h2>Twists</h2><table id="twist-table"></table></section>
 
   <section id="fix"><h2>Fix a problem</h2>
-    <details><summary>Votes aren't showing up</summary><p>On the Channel step, type anything in your Twitch chat. It should appear under "Last heard in chat". If it doesn't, check the spelling of the channel name and press Connect again. A strict ad blocker or work network can also block Twitch chat.</p></details>
+    <details><summary>Votes aren't showing up</summary><p>You don't have to be live, but this page has to be on screen: a phone stops listening when you switch to the Twitch app. Open Earfight on one device and write in your chat from another. The message should appear under "Last heard in chat" on the Channel step. If it doesn't, check the spelling of the channel name and press Connect again. A strict ad blocker or work network can also block Twitch chat.</p></details>
+    <details><summary>Links from viewers don't show up</summary><p>Twitch can remove links before anyone sees them. In your Twitch settings, under Moderation, turn off "Block hyperlinks", or ask viewers to type <b>!song</b> and the name instead.</p></details>
     <details><summary>A YouTube video won't play</summary><p>Some owners don't allow their videos on other sites. Pick the winner yourself with "1 wins" or "2 wins", or swap the song for its Deezer version.</p></details>
     <details><summary>Songs stop after 30 seconds</summary><p>Deezer gives out 30-second previews. For longer clips, use YouTube links and set "Play each song for" to "Until I stop it".</p></details>
     <details><summary>My Spotify playlist won't open</summary><p>Spotify only shares playlists with sites you log in to. Copy the song names and paste them into the search box, one per line, and Earfight finds them for you.</p></details>
@@ -70,12 +71,12 @@
 </main>
 
 <footer class="site-foot">
-  <p><b>Earfight</b> runs in your browser. No account, and nothing you do here is sent to us.</p>
-  <p>Music previews by Deezer, videos by YouTube. Earfight isn't run by Twitch, Deezer or YouTube.</p>
+  <nav aria-label="More"><a href="lineups.html">Lineups</a><a href="games.html">My games</a><a href="help.html">Help</a></nav>
+  <p>Not run by Twitch, Deezer or YouTube.</p>
 </footer>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
-<script src="js/help.js?v=5"></script>
+<script src="js/ui.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
+<script src="js/help.js?v=6"></script>
 </body>
 </html>

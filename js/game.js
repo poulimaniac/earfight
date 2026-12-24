@@ -217,6 +217,8 @@
     if (/^!rematch$/i.test(text)) return { type: 'rematch' };
     if (/^!next$/i.test(text)) return { type: 'next' };
     if ((m = /^!song\s+(.{2,200})$/i.exec(text))) return { type: 'song', query: m[1].trim() };
+    // A bare link counts too, whatever is written around it.
+    if ((m = /(?:https?:\/\/|www\.)\S+|(?:youtu\.be|(?:music\.|m\.)?youtube\.com|(?:www\.)?deezer\.com|music\.apple\.com)\/\S+/i.exec(text)) && /(youtu\.?be|deezer|apple)\./i.test(m[0].replace('youtu.be', 'youtube.'))) return { type: 'song', query: m[0] };
     return null;
   }
 

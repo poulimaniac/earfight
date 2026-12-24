@@ -44,14 +44,27 @@
     }
     disconnect() {
       this.channel = null;
-      clearTimeout(this.retry); clearTimeout(this.joinTimer); clearInterval(this.beat);
-      if (this.ws) { this.ws.onclose = this.ws.onmessage = null; this.ws.close(); this.ws = null; }
+      clearTimeout(this.retry); this._drop();
+    }
+    /* Phones pause a page that isn't on screen, and the line can be dead afterwards without saying so.
+       Asks Twitch for a sign of life and starts over if none comes. */
+    check() {
+      if (!this.channel) return;
+      const ws = this.ws, since = this.heard;
+      if (!ws || ws.readyState !== 1) { this.tries = 0; clearTimeout(this.retry); this._drop(); return this._open(); }
+      ws.send('PING :earfight');
+      clearTimeout(this.checkTimer);
+      this.checkTimer = setTimeout(() => { if (this.ws === ws && this.heard === since) { this._drop(); this._open(); } }, 3000);
+    }
+    _drop() {
+      clearTimeout(this.joinTimer); clearTimeout(this.checkTimer); clearInterval(this.beat);
+      if (this.ws) { this.ws.onopen = this.ws.onclose = this.ws.onmessage = null; this.ws.close(); this.ws = null; }
     }
     _open() {
       const channel = this.channel;
       this.onStatus('connecting', channel);
       const ws = this.ws = new WebSocket(URL_());
-      let heard = Date.now();
+      this.heard = Date.now();
       ws.onopen = () => {
         ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
         ws.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000)));
@@ -61,11 +74,11 @@
       };
       clearInterval(this.beat);
       this.beat = setInterval(() => {
-        if (Date.now() - heard > 90000) ws.close();
-        else if (ws.readyState === 1 && Date.now() - heard > 45000) ws.send('PING :earfight');
+        if (Date.now() - this.heard > 90000) ws.close();
+        else if (ws.readyState === 1 && Date.now() - this.heard > 45000) ws.send('PING :earfight');
       }, 15000);
       ws.onmessage = ev => {
-        heard = Date.now();
+        this.heard = Date.now() + Math.random(); // never the same twice
         for (const line of ev.data.split('\r\n')) if (line) this._line(line);
       };
       ws.onclose = () => {

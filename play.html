@@ -13,10 +13,10 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=5">
-<link rel="stylesheet" href="css/style.css?v=5">
-<link rel="stylesheet" href="css/themes.css?v=5">
-<link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/fonts.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/themes.css?v=6">
+<link rel="stylesheet" href="css/site.css?v=6">
 </head>
 <body data-screen="setup">
 <header class="site-nav">
@@ -56,10 +56,20 @@
     <h1>Which songs are fighting?</h1>
     <div class="two">
       <div>
+        <div id="chat-songs">
+          <label class="switch"><b>Songs from chat</b><input type="checkbox" id="requests" role="switch"></label>
+          <div id="chat-songs-on">
+            <p>Viewers type <b>!song</b> and a name, or just paste a link.</p>
+            <p id="no-chat">Your chat isn't connected yet. Do that under Channel.</p>
+            <div class="row"><button type="button" class="btn" id="copy-invite">Copy a message for chat</button></div>
+            <fieldset class="size"><legend>Songs each</legend><div class="opts" data-key="perViewer" data-opts="1,2,3,5"></div></fieldset>
+            <p id="song-news" role="status"></p>
+          </div>
+        </div>
         <form id="add-form">
-          <label for="add">Search, or paste a link or a list</label>
-          <div class="row"><textarea id="add" rows="1" spellcheck="false" placeholder="Song, artist, playlist link…"></textarea><button class="btn">Add</button></div>
-          <p id="add-status" class="hint" role="status">Takes YouTube and Deezer links, whole playlists, or song names one per line.</p>
+          <label for="add">Add songs yourself</label>
+          <div class="row"><textarea id="add" rows="1" spellcheck="false" placeholder="Song name or link"></textarea><button class="btn">Add</button></div>
+          <p id="add-status" class="hint" role="status">YouTube, Deezer or Apple Music. Whole playlists from the first two work as well.</p>
         </form>
         <div id="results"></div>
         <div id="crate"><h2>Or fill it from a ready-made lineup</h2><div id="tiles" class="tiles small"></div></div>
@@ -73,7 +83,6 @@
           <button type="button" id="clear" class="link">Clear</button>
           <button type="button" id="undo" class="link" hidden>Undo</button>
         </div>
-        <label class="check"><input type="checkbox" id="requests"> <span>Let viewers add a song each by typing <b>!song</b> and its name</span></label>
       </div>
     </div>
   </section>
@@ -116,15 +125,17 @@
   <div class="scene"></div>
   <nav class="bar" aria-label="Host controls">
     <button type="button" id="go" class="solid"></button>
-    <span class="group in-vote"><button type="button" data-replay="0">Play 1</button><button type="button" data-replay="1">Play 2</button></span>
-    <button type="button" id="more" class="in-vote">+15 s</button>
-    <span class="group in-vote"><button type="button" data-pick="0">1 wins</button><button type="button" data-pick="1">2 wins</button></span>
-    <button type="button" id="veto" class="in-result">Overrule chat</button>
-    <span class="gap"></span>
-    <button type="button" id="show-bracket">Bracket</button>
-    <label class="vol">Volume <input id="volume" type="range" min="0" max="100"></label>
-    <button type="button" id="hide-bar" title="Press H to bring them back">Hide controls (H)</button>
-    <button type="button" id="quit">Quit</button>
+    <button type="button" id="options" aria-expanded="false" aria-controls="extra">More</button>
+    <div id="extra" hidden>
+      <span class="group in-vote"><button type="button" data-replay="0">Play song 1</button><button type="button" data-replay="1">Play song 2</button></span>
+      <span class="group in-vote"><button type="button" data-pick="0">1 wins</button><button type="button" data-pick="1">2 wins</button></span>
+      <button type="button" id="more" class="in-vote">15 more seconds</button>
+      <button type="button" id="veto" class="in-result">Overrule chat</button>
+      <button type="button" id="show-bracket">Bracket</button>
+      <button type="button" id="hide-bar">Hide controls (H)</button>
+      <button type="button" id="quit">Quit</button>
+      <label class="vol">Volume <input id="volume" type="range" min="0" max="100"></label>
+    </div>
   </nav>
 </main>
 
@@ -134,17 +145,17 @@
 </div>
 
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
-<script src="js/chat.js?v=5"></script>
-<script src="js/sources.js?v=5"></script>
-<script src="js/player.js?v=5"></script>
-<script src="js/lineups.js?v=5"></script>
-<script src="lib/three.js?v=5"></script>
-<script src="js/models.js?v=5"></script>
-<script src="js/fighters.js?v=5"></script>
-<script src="js/stage.js?v=5"></script>
-<script src="js/sfx.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/ui.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
+<script src="js/chat.js?v=6"></script>
+<script src="js/sources.js?v=6"></script>
+<script src="js/player.js?v=6"></script>
+<script src="js/lineups.js?v=6"></script>
+<script src="lib/three.js?v=6"></script>
+<script src="js/models.js?v=6"></script>
+<script src="js/fighters.js?v=6"></script>
+<script src="js/stage.js?v=6"></script>
+<script src="js/sfx.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

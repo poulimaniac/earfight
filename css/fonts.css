@@ -1,5 +1,4 @@
-/* Oi and Commissioner: both by Kostas Bartsokas, both with Greek. SIL Open Font License, from github.com/google/fonts */
-@font-face { font-family: 'Oi'; src: url(../fonts/oi.woff2) format('woff2'); font-display: swap; }
+/* Commissioner by Kostas Bartsokas, with Greek. SIL Open Font License, from github.com/google/fonts */
 @font-face { font-family: 'Commissioner'; src: url(../fonts/commissioner.woff2) format('woff2-variations'); font-weight: 100 900; font-display: swap; }
 @font-face {
   font-family: 'Dela Gothic One';

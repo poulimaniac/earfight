@@ -4,20 +4,21 @@
   'use strict';
 
   let seq = 0;
-  function jsonp(path) {
+  function jsonp(path) { return call(`https://api.deezer.com/${path}${path.includes('?') ? '&' : '?'}output=jsonp`, 'Deezer'); }
+  function call(url, name) {
     return new Promise((resolve, reject) => {
       const cb = '__dz' + (++seq);
       const s = document.createElement('script');
       const done = () => { clearTimeout(t); s.remove(); root[cb] = () => {}; };
-      const t = setTimeout(() => { done(); reject(new Error('Deezer took too long to answer. Try again.')); }, 10000);
+      const t = setTimeout(() => { done(); reject(new Error(`${name} took too long to answer. Try again.`)); }, 10000);
       root[cb] = d => {
         done();
         if (d && d.error) reject(new Error(d.error.code === 4 ? 'Deezer is busy. Wait a few seconds and try again.'
                                                              : 'Deezer could not find that.'));
         else resolve(d);
       };
-      s.onerror = () => { done(); reject(new Error('Could not reach Deezer. An ad blocker may be stopping it.')); };
-      s.src = `https://api.deezer.com/${path}${path.includes('?') ? '&' : '?'}output=jsonp&callback=${cb}`;
+      s.onerror = () => { done(); reject(new Error(`Could not reach ${name}. An ad blocker may be stopping it.`)); };
+      s.src = `${url}&callback=${cb}`;
       document.head.append(s);
     });
   }
@@ -56,6 +57,14 @@
     const t = await jsonp(`track/${id}`);
     if (!t.preview) throw new Error('Deezer has no preview for that song.');
     return fromDeezer(t);
+  }
+  /* Apple tells us which song a link is; it then plays from Deezer. */
+  async function appleSong(id) {
+    const r = ((await call(`https://itunes.apple.com/lookup?id=${id}`, 'Apple Music')).results || [])[0];
+    if (!r || !r.trackName) throw new Error('Apple Music could not find that song.');
+    const [song] = await searchSongs(`${r.artistName} ${r.trackName.replace(/\s*[([].*$/, '')}`, 1);
+    if (!song) throw new Error(`No playable version of ${r.trackName} was found.`);
+    return song;
   }
   /* Preview links stop working after about 15 minutes, so get one right before playing. */
   async function freshPreview(id) {
@@ -119,6 +128,9 @@
   }
 
   function readLink(text) {
+    // The line song.html writes: a title for people, a number for us. Twitch can't mistake it for a link.
+    const code = /#(dz|yt)([\w-]+)$/.exec(text.trim());
+    if (code) return { kind: code[1] === 'dz' ? 'dztrack' : 'yt', id: code[2] };
     let u;
     try { u = new URL(/^https?:/i.test(text) ? text : 'https://' + text); } catch (e) { return null; }
     const host = u.hostname.replace(/^(www|m|music)\./, '');
@@ -137,15 +149,19 @@
     }
     if (host.endsWith('deezer.com') || host === 'deezer.page.link')
       return { kind: 'bad', why: 'Open that short Deezer link first, then paste the full address.' };
+    if (host === 'apple.com') {
+      const id = u.searchParams.get('i') || (/\/song\/(?:[^/]+\/)?(\d+)/.exec(u.pathname) || [])[1];
+      return id && /^\d+$/.test(id) ? { kind: 'apple', id } : { kind: 'bad', why: 'That Apple Music link is not a single song.' };
+    }
     if (host.endsWith('spotify.com'))
-      return { kind: 'bad', why: 'Spotify needs a login to share playlists. Paste the song names instead, one per line.' };
-    if (/^https?:/i.test(text)) return { kind: 'bad', why: 'Only YouTube and Deezer links work here.' };
+      return { kind: 'bad', why: 'Spotify links can\'t be opened without a login. Use the song\'s name instead.' };
+    if (/^https?:/i.test(text)) return { kind: 'bad', why: 'Only YouTube, Deezer and Apple Music links work here.' };
     return null;
   }
 
   const openLink = l => ({
     yt: async id => [await youtubeVideo(id)],
-    dztrack: async id => [await deezerTrack(id)],
+    dztrack: async id => [await deezerTrack(id)], apple: async id => [await appleSong(id)],
     dzplaylist: deezerPlaylist, dzalbum: deezerAlbum, dzartist: deezerArtist,
   })[l.kind](l.id);
 

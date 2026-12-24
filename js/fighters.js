@@ -20,6 +20,8 @@
   const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
   const rand = (a, b) => a + Math.random() * (b - a);
 
+  const GUARD = 1.25; // how far a resting glove points up
+
   /* A bendy limb: a tube along a curve, with its points moved every frame */
   const RINGS = 12, ROUND = 9;
   class Hose {
@@ -126,7 +128,7 @@
       this.men = [...scene.querySelectorAll('.fighter')].map((el, side) => ({
         el, side, dir: side ? -1 : 1, body: el.querySelector('.body'), pose: 'guard',
         x: spring(), hop: spring(), lean: spring(), squash: spring(1),
-        hands: [0, 1].map(() => ({ t: 9, hit: true, y: 0 })), turn: 0, fall: 0, came: 9,
+        hands: [0, 1].map(() => ({ t: 9, hit: true, y: 0 })), fall: 0, came: 9,
       }));
       this.lead = 0; this.ko = null; this.rain = 0;
       this.recolor();
@@ -170,9 +172,8 @@
     punch(side, heavy) {
       const m = this.men[side];
       if (!m || m.pose !== 'guard' || this.ko) return;
-      const k = m.hands[m.turn];
-      if (k.t < 0.16 && !heavy) return; // a busy chat lands as many as two fists can
-      m.turn = 1 - m.turn;
+      const k = m.hands[0]; // the arm nearest the other boxer
+      if (k.t < 0.3 && !heavy) return; // a busy chat lands as many as one fist can
       Object.assign(k, { t: 0, hit: false, heavy: !!heavy, big: heavy ? 1.9 : 1, y: rand(-0.22, 0.3) });
     }
     /* Resolves when the glove lands. The loser goes down, the winner celebrates. */
@@ -261,7 +262,7 @@
       const { at, dir } = m, s = at.h, beat = this.time * (m.dancing ? 7.4 : 3.4) + m.side * 1.7;
       settle(m.x, dt, 130, 11); m.x.at = Math.max(-0.4, Math.min(0.4, m.x.at)); m.lean.at = Math.max(-0.5, Math.min(0.5, m.lean.at)); settle(m.lean, dt, 150, 9); settle(m.squash, dt, 300, 13);
       m.came += dt;
-      let x = m.x.at * s + (this.men.length > 1 ? this.lead * s * 0.55 : 0), y = 0, lean = m.lean.at, sq = m.squash.at, back = 0;
+      let x = m.x.at * s + (this.men.length > 1 ? this.lead * s * (this.w < this.h ? 0.2 : 0.55) : 0), y = 0, lean = m.lean.at, sq = m.squash.at, back = 0;
       if (!calm) { y += Math.abs(Math.sin(beat)) * s * (m.dancing ? 0.055 : 0.028); lean += Math.sin(beat) * (m.dancing ? 0.07 : 0.025); }
       if (this.shaky && !calm && m.pose === 'guard') x += Math.sin(this.time * 47 + m.side) * s * 0.008;
       const c = calm ? 1 : m.came / 0.55;
@@ -301,38 +302,39 @@
         kit.shoes[i].scale.set(r * dir, r, r);
       }
 
-      const size = s * 0.2;
+      const size = s * 0.155;
       for (const i of [0, 1]) { // arms
         const k = m.hands[i], idle = calm ? 0 : Math.sin(this.time * 3.4 + i * 2.2 + m.side);
         k.t += dt;
-        const from = this.on(m, dir * W * 0.5, at.h * (i ? -0.1 : 0.08), i ? -8 : 10);
-        const rest = this.on(m, dir * (W * 0.5 + s * (i ? 0.2 : 0.4)), at.h * (i ? -0.06 : 0.17) + idle * s * 0.025, i ? 4 : s * 0.2);
-        let hand = rest, grow = 1, roll = idle * -0.08;
+        const out = i ? -dir : dir; // the front arm is on the side of the other boxer, the back arm on the far side
+        const from = this.on(m, out * W * 0.49, at.h * 0.02, 6);
+        const rest = this.on(m, out * (W * 0.5 + s * 0.2), at.h * 0.2 + idle * s * 0.02, 16);
+        let hand = rest, grow = 1, roll = GUARD;
         if (m.pose === 'win') {
-          const w = ease(m.after / 0.3), up = this.on(m, (i ? 1 : -1) * (W * 0.5 + s * 0.12), at.h * 0.72 + idle * s * 0.05, 20);
-          const a = this.on(m, (i ? 1 : -1) * W * 0.5, at.h * 0.12, 6);
+          const w = ease(m.after / 0.3), up = this.on(m, out * (W * 0.5 + s * 0.14), at.h * 0.72 + idle * s * 0.05, 20);
+          const a = this.on(m, out * W * 0.49, at.h * 0.12, 6);
           from.x = mix(from.x, a.x, w); from.y = mix(from.y, a.y, w);
-          hand = { x: mix(rest.x, up.x, w), y: mix(rest.y, up.y, w), z: 20 }; roll = 1.45 * w * (i === (dir > 0 ? 1 : 0) ? 1 : 0.95);
+          hand = { x: mix(rest.x, up.x, w), y: mix(rest.y, up.y, w), z: 20 }; roll = mix(GUARD, 1.5, w);
         } else if (down) {
-          const l = this.on(m, 0, 0, 0), side = i ? 1 : -1;
+          const l = this.on(m, 0, 0, 0), side = out;
           from.x = mix(from.x, l.x + side * W * 0.44, limp); from.y = mix(from.y, l.y, limp);
-          hand = { x: mix(rest.x, l.x + side * (W * 0.5 + s * 0.34), limp), y: mix(rest.y, ground + s * 0.1, limp), z: 10 }; roll = -0.3 * limp;
+          hand = { x: mix(rest.x, l.x + side * (W * 0.5 + s * 0.34), limp), y: mix(rest.y, ground + s * 0.1, limp), z: 10 }; roll = mix(GUARD, -0.1, limp);
         } else if (this.ko && this.ko.side === m.side && i === 0 && foe) { // the wind-up, then the big one
           const w = ease(this.ko.t / 0.3), go = clamp((this.ko.t - 0.34) / 0.12) ** 2;
           const pull = { x: p.x - dir * s * 0.72, y: p.y - s * 0.1 }, aim = { x: foe.p.x - dir * foe.at.w * 0.3, y: foe.p.y + foe.at.h * 0.05 };
-          hand = { x: mix(mix(rest.x, pull.x, w), aim.x, go), y: mix(mix(rest.y, pull.y, w), aim.y, go), z: s * 0.5 }; grow = 1 + 1.7 * w; roll = 0.25 * go;
+          hand = { x: mix(mix(rest.x, pull.x, w), aim.x, go), y: mix(mix(rest.y, pull.y, w), aim.y, go), z: s * 0.5 }; grow = 1 + 2.2 * w; roll = mix(GUARD, 0.1, w);
         } else if (foe && k.t < 0.42) {
           const reach = k.t < 0.1 ? (k.t / 0.1) ** 1.6 : 1 - ease((k.t - 0.13) / 0.29);
           const aim = { x: foe.p.x - dir * (foe.at.w * 0.5 + size * 0.55), y: foe.p.y + foe.at.h * k.y };
-          hand = { x: mix(rest.x, aim.x, reach), y: mix(rest.y, aim.y, reach), z: s * 0.3 }; grow = 1 + (k.big - 1 + 0.18) * reach; roll = 0.15 * reach;
+          hand = { x: mix(rest.x, aim.x, reach), y: mix(rest.y, aim.y, reach), z: s * 0.3 }; grow = 1 + (k.big - 1 + 0.35) * reach; roll = mix(GUARD, 0.05, Math.min(1, reach * 1.6));
           if (k.t >= 0.1 && !k.hit) { k.hit = true; this.land(m, foe, k); }
         }
-        const g = kit.gloves[i], face = dir;
+        const g = kit.gloves[i], face = out;
         g.position.set(hand.x, hand.y, hand.z);
         g.rotation.set(0.12, 0.3 * face, roll * face);
         g.scale.set(size * grow * face, size * grow, size * grow);
         const c = size * grow * 1.45, a = roll * face;
-        kit.hoses[2 + i].set(from, { x: hand.x - face * Math.cos(a) * c, y: hand.y - face * Math.sin(a) * c, z: hand.z }, s * 0.42, -dir * 0.15, m.pose === 'win' ? 0.1 : -0.95, s * 0.036);
+        kit.hoses[2 + i].set(from, { x: hand.x - face * Math.cos(a) * c, y: hand.y - face * Math.sin(a) * c, z: hand.z }, s * 0.36, out * 0.5, m.pose === 'win' ? 0 : -0.75, s * 0.034);
       }
       const high = clamp(air / s);
       kit.shade.position.set(p.x, ground - s * 0.03, -40);

@@ -26,7 +26,7 @@ Keys: **Space** next step, **B** bracket, **H** hide controls.
 | `!allin 1` | Counts as three votes. Once a game. Lose and it costs you points. |
 | `!pick 7` | Before round one: guess the overall winner for 5 points. |
 | `!rematch` | After a result: replay it if 40% of voters agree. Once a game. |
-| `!song name or YouTube link` | Suggest a song while the lineup is open, if the streamer allows it. |
+| `!song name or link`, or just a link | Send a song before the game starts. The streamer sets how many each. `song.html` helps viewers find one. |
 | `!next` | Moderators and the streamer: go to the next step. |
 
 ## Good to know
@@ -47,7 +47,7 @@ in the pages so browsers fetch the new one.
 Looks: `css/themes.css`. Each one is a block of CSS under `[data-look=name]`; add its name to
 `LOOKS` in `js/ui.js` to offer a new one.
 
-Fonts: Oi and Commissioner (both by Kostas Bartsokas, from the Google Fonts repository), Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
+Fonts: Commissioner (by Kostas Bartsokas, from the Google Fonts repository), Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
 `plain-zero.woff2` is one glyph made from Handjet.
 
 The boxers' 3D arms, legs and gloves are in `js/fighters.js` (the ring around them is `js/stage.js`), drawn with [three.js](https://threejs.org) (MIT licence). `lib/three.js` holds only the

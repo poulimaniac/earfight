@@ -10,7 +10,7 @@
   /* ---------- Saved state ---------- */
   const set = Object.assign({
     size: 16, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
-    twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, requests: false,
+    twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, chatSongs: true, perViewer: 1,
     channel: '', volume: 70, look: 'ring',
   }, store.get('settings'));
   let songs = store.get('songs') || [];
@@ -31,7 +31,7 @@
   const twitch = new Chat.TwitchChat(onChat, (state, ch) => {
     const text = {
       connecting: `Connecting to ${ch}…`,
-      live: `Connected to ${ch}. Type something in your chat and it shows up here.`,
+      live: `Connected to ${ch}. You don't have to be live.`,
       missing: `Can't find a channel called ${ch}. Check the spelling.`,
       lost: `Lost the connection to ${ch}. Trying again…`,
     }[state];
@@ -42,13 +42,15 @@
     drawSums();
   });
   const practice = new Chat.PracticeChat(onChat);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) twitch.check(); });
+  addEventListener('online', () => twitch.check());
   let chatTrouble = '';
 
   /* Shows the last few messages, so the streamer can see the connection works. */
   let heard = [];
   function drawHeard() {
     $('#heard').replaceChildren(...(heard.length ? heard.map(m => h('li', {}, h('b', {}, m.name), ' ', m.text))
-      : [h('li.none', {}, 'Nothing yet. Once you connect, new messages appear here, so you know votes will count.')]));
+      : [h('li.none', {}, 'Nothing yet. Keep this page on screen and write in your chat from another device. A phone stops listening when you switch apps.')]));
   }
 
   function onChat(msg) {
@@ -139,6 +141,8 @@
   }
   /* The line under each step's name, and the note beside the button */
   function drawSums() {
+    $('#no-chat').hidden = chatState === 'live' || practice.on;
+    $('.heard').hidden = !practice.on && !set.channel;
     $('#sum-1').textContent = practice.on ? 'Pretend chat' : !set.channel ? 'Not connected'
       : { live: `Reading ${set.channel}`, connecting: 'Connecting…', missing: 'Channel not found', lost: 'Reconnecting…' }[chatState] || set.channel;
     $('#sum-2').textContent = `${songs.length} of ${set.size} songs`;
@@ -177,7 +181,7 @@
   }
   const cover = s => h('img', { src: coverUrl(s), alt: '', loading: 'lazy', onerror() { this.style.visibility = 'hidden'; } });
   const thumb = s => UI.img(s.cover);
-  const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, s.artist, extra ? ` · ${extra}` : ''));
+  const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, extra ? `${extra} · ` : '', s.artist));
   const hearBtn = s => s.src === 'dz' ? h('button', { type: 'button', 'aria-label': `Listen to ${s.title}`, onclick() { listen(this, s); } }, 'Listen') : h('span', {});
 
   function drawLineup() {
@@ -188,8 +192,9 @@
     list.replaceChildren(...songs.map((s, i) => h('li.song', {}, thumb(s),
       songText(s, s.by && `from ${s.by.name}`), hearBtn(s),
       h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() { stopListening(); songs.splice(i, 1); drawLineup(); } }, 'Remove'))));
-    if (!songs.length) list.append(h('li.empty', {}, 'Empty so far. Add songs one by one, or tap a ready-made lineup to fill it.'));
+    if (!songs.length) list.append(h('li.empty', {}, 'Empty so far.'));
     if (grew) list.scrollTop = list.scrollHeight;
+    $('.lineup-tools').hidden = !songs.length && $('#undo').hidden;
     for (const id of ['#share', '#clear', '#save']) $(id).disabled = !songs.length;
     drawSums();
   }
@@ -319,22 +324,40 @@
     if (v.length > 2 && !v.includes('\n') && !Sources.readLink(v)) typing = setTimeout(() => { const mine = ++job; run(() => search(v, mine)); }, 450);
   };
 
-  /* Songs from chat: one per person, looked up one at a time */
+  /* Songs from chat, looked up one at a time so Deezer keeps up */
   let queue = Promise.resolve(), waiting = 0;
-  const asked = new Set();
+  const asked = new Map(); // uid -> lookups under way
+  function heardSong(text) { $('#song-news').textContent = text; }
   function request(msg, query) {
-    if (screen !== 'setup' || !set.requests || !room() || waiting > 30) return;
-    if (asked.has(msg.uid) || songs.some(s => s.by && s.by.uid === msg.uid)) return;
-    asked.add(msg.uid); waiting++;
+    if (screen !== 'setup' || !set.chatSongs || waiting > 30) return;
+    if (!room()) return heardSong(`The lineup is full, so ${msg.name}'s song didn't fit.`);
+    const has = songs.filter(s => s.by && s.by.uid === msg.uid).length + (asked.get(msg.uid) || 0);
+    if (has >= set.perViewer) return;
+    asked.set(msg.uid, (asked.get(msg.uid) || 0) + 1); waiting++;
     queue = queue.then(async () => {
       try {
         const link = Sources.readLink(query);
-        if (link && !['yt', 'dztrack'].includes(link.kind)) return;
+        if (link && link.kind === 'bad') throw new Error(link.why);
+        if (link && !['yt', 'dztrack', 'apple'].includes(link.kind)) throw new Error('That is a whole playlist, not a song.');
         const [song] = link ? await Sources.openLink(link) : await Sources.searchSongs(query, 1);
-        if (song && screen === 'setup') addSongs([{ ...song, by: { uid: msg.uid, name: msg.name } }]);
-      } catch (e) { /* not found: they can ask again */ }
-      finally { asked.delete(msg.uid); waiting--; await sleep(120); }
+        if (!song) throw new Error('Nothing found.');
+        if (screen !== 'setup') return;
+        const n = songs.length;
+        addSongs([{ ...song, by: { uid: msg.uid, name: msg.name } }]);
+        heardSong(songs.length > n ? `${msg.name} added ${song.title}.` : `${msg.name} asked for ${song.title}, which is already in.`);
+      } catch (e) { heardSong(`${msg.name}'s song wasn't added. ${e.message}`); } // they can try again
+      finally { asked.set(msg.uid, asked.get(msg.uid) - 1); waiting--; await sleep(120); }
     });
+  }
+  /* The page where viewers look a song up */
+  const songPage = () => new URL('song.html' + (set.channel ? '#' + set.channel : ''), location.href).href;
+  $('#copy-invite').onclick = async () => {
+    const text = `Send your song! Type !song and its name or link (YouTube, Deezer, Apple Music), or find it here: ${songPage()}`;
+    try { await navigator.clipboard.writeText(text); $('#copy-invite').textContent = 'Copied. Paste it in your chat'; setTimeout(() => { $('#copy-invite').textContent = 'Copy a message for chat'; }, 3000); } catch (e) { prompt('Copy this:', text); }
+  };
+  function drawChatSongs() {
+    $('#requests').checked = set.chatSongs;
+    $('#chat-songs-on').hidden = !set.chatSongs;
   }
 
   /* Sharing a lineup */
@@ -410,7 +433,7 @@
   }
   function drawRules() {
     drawPresets(); drawLooks();
-    $('#requests').checked = set.requests;
+    drawChatSongs();
     for (const el of $$('.opts')) {
       const key = el.dataset.key;
       el.replaceChildren(...el.dataset.opts.split(',').map(o => {
@@ -435,7 +458,7 @@
     }));
     drawTwists();
   }
-  $('#requests').onchange = e => { set.requests = e.target.checked; saveSettings(); };
+  $('#requests').onchange = e => { set.chatSongs = e.target.checked; saveSettings(); drawChatSongs(); };
   function drawTwists() {
     $('#twists').hidden = !set.twistRate;
     $('#twists').replaceChildren(...Object.entries(Game.TWISTS).map(([k, t]) => {
@@ -490,7 +513,7 @@
   const canRematch = () => set.rematch && !game.rematchUsed;
   const song = side => game.songs[side ? game.match.b : game.match.a];
 
-  function setPhase(p) { phase = $('#match').dataset.phase = p; dirty = true; }
+  function setPhase(p) { phase = $('#match').dataset.phase = p; dirty = true; extras(p === 'stuck'); } // no votes: the host has to pick
 
   function dress(side) {
     const s = song(side), hide = game.match.twist === 'blind' && phase !== 'result', video = s.src === 'yt' && !hide;
@@ -498,7 +521,6 @@
       hide ? [] : [s.artist, s.by && h('small', {}, `Brought by ${s.by.name}`),
         game.format === 'king' && side === 0 && game.streak > 0 && h('small', {}, `${plural(game.streak, 'win')} in a row`)], video);
   }
-  function dropEars() { const e = stage.$('.ears'); if (e) e.remove(); }
 
   function startMatch(replay) {
     if (!replay) {
@@ -512,7 +534,7 @@
       stage.el.onclick = () => document.body.classList.remove('clean');
     } else Fighters.on(stage.el);
     const my = ++step;
-    stage.clear(); dropEars();
+    stage.clear();
     ballot.clear(); walls = [[], []]; wantRematch = new Set();
     won = null; overtimeDone = coin = false; note = ''; deadline = 0;
     setPhase('play1');
@@ -591,7 +613,6 @@
       if (my !== step) return;
     }
     stage.fighter(side).classList.add('playing');
-    stage.$('.hud').after(earsList());
     decks[side].play({ rate: 1, seconds: 0, from: 40 }).catch(() => {});
     if (my === step) dirty = true;
   }
@@ -605,13 +626,6 @@
   }
 
   /* Shows the table as it will stand once this round is locked in. */
-  function earsList() {
-    const g = JSON.parse(JSON.stringify(game));
-    Game.settle(g, ballot, won);
-    const top = Game.leaderboard(g, 5);
-    return h('div.ears' + (won === 0 ? '.right' : ''), top.length ? {} : { hidden: '' }, h('h3', {}, 'Best ears in chat'),
-      h('ol', {}, top.map(e => h('li', {}, h('span', {}, e.name), h('span', {}, plural(e.points, 'point'))))));
-  }
 
   /* The one button that always does the obvious next thing */
   function next() {
@@ -646,7 +660,7 @@
     if (game.vetoUsed) return;
     game.vetoUsed = true;
     const side = 1 - won;
-    dropEars(); fight.enter(); dress(0); dress(1);
+    fight.enter(); dress(0); dress(1);
     // A redraw drops the video players, so load the new winner again.
     decks[side].load(song(side), stage.fighter(side).querySelector('.cover')).then(() => reveal(side), () => reveal(side));
   };
@@ -656,6 +670,10 @@
   $('#volume').oninput = e => { set.volume = +e.target.value; Sfx.volume(set.volume / 100); Player.setVolume(set.volume / 100); saveSettings(); };
   const toggleBar = () => document.body.classList.toggle('clean');
   $('#hide-bar').onclick = toggleBar;
+  /* Everything the host rarely needs waits behind one button. */
+  function extras(open) { $('#extra').hidden = !open; $('#options').setAttribute('aria-expanded', open); }
+  $('#options').onclick = () => extras($('#extra').hidden);
+  $('#match .scene').addEventListener('click', () => extras(false));
   $('#quit').onclick = () => { if (confirm('End this game? The lineup is kept.')) toSetup(); };
   function toSetup() {
     step++; setPhase('');
@@ -675,18 +693,15 @@
     if (phase === 'stuck') msg = ['No votes came in. Pick the winner yourself, or give chat more time.'];
     if (phase === 'result') {
       const hi = Math.max(...t), lo = Math.min(...t), pick = Game.survivor(t, m.twist);
-      const how = coin ? `Still tied at ${hi}, so a coin toss decided it.`
-        : !ballot.size || pick === null ? 'Picked by the streamer.'
-        : pick !== won ? `The streamer overruled chat, ${hi} to ${lo}.`
-        : m.twist === 'voteout' ? `Chat threw out the other one, ${hi} to ${lo}.` : `Chat said so, ${hi} to ${lo}.`;
+      const how = coin ? 'Decided by a coin toss.' : !ballot.size || pick === null ? 'Picked by the streamer.'
+        : pick !== won ? 'The streamer overruled chat.' : `${hi} to ${lo}.`;
       msg = [h('b', {}, song(won).title + (m.isFinal ? ' wins it all. ' : ' stays in. ')), how];
     }
     if (chatTrouble) msg = [chatTrouble];
     if (note) msg = [note];
 
-    if (!msg.length) msg = [set.allin ? 'Type 1 or 2 in chat. !allin counts as three votes, once a game.' : 'Type 1 or 2 in chat.'];
     if (secret && phase !== 'overtime') msg = [h('b', {}, tw.name + '. '), `${plural(ballot.size, 'vote')} in.`];
-    if (phase === 'result' && canRematch() && ballot.size) msg.push(` !rematch ${wantRematch.size}/${Game.rematchNeeded(ballot.size)}`);
+    if (phase === 'result' && canRematch() && wantRematch.size) msg.push(` !rematch ${wantRematch.size}/${Game.rematchNeeded(ballot.size)}`);
     stage.$('.says').replaceChildren(...msg);
     $('#go').textContent = { play1: 'Skip to song 2', play2: 'Skip to the vote', vote: 'Close the vote', overtime: 'Close the vote',
                              stuck: 'Give chat 15 s', ko: 'Next round', result: m.isFinal ? 'Crown the winner' : 'Next round' }[phase] || '';
@@ -695,7 +710,7 @@
     $('#veto').hidden = !set.veto;
 
     stage.score(t, m.twist === 'voteout' ? 'against' : '', secret);
-    stage.seat(secret ? [[], []] : walls);
+    stage.name(secret ? [[], []] : walls);
   }
 
   setInterval(() => {

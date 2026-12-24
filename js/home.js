@@ -1,9 +1,8 @@
 /* The front page. A pretend chat fights a round, and the visitor can join in. */
 (function () {
   'use strict';
-  const { h, img, LOOKS } = UI;
+  const { h, img } = UI;
   const $ = s => document.querySelector(s);
-  const $$ = s => [...document.querySelectorAll(s)];
 
   // Links shared before the site had pages pointed here.
   if (/^#lineup=/.test(location.hash)) location.replace('play.html' + location.hash);
@@ -30,7 +29,7 @@
     audio.pause();
     playing = -1;
     fight.dance(-1);
-    for (const i of [0, 1]) { stage.fighter(i).classList.remove('playing'); if (hearBtn(i)) hearBtn(i).textContent = 'Hear it'; }
+    for (const i of [0, 1]) { stage.fighter(i).classList.remove('playing'); if (hearBtn(i)) hearBtn(i).classList.remove('on'); }
   }
   async function hear(side) {
     if (left <= 0) return;
@@ -38,8 +37,8 @@
     hush();
     if (same) return;
     playing = side;
-    const song = songs[side], label = hearBtn(side);
-    label.textContent = 'Stop';
+    const song = songs[side];
+    hearBtn(side).classList.add('on');
     stage.fighter(side).classList.add('playing');
     fight.dance(side);
     try {
@@ -47,7 +46,7 @@
       if (playing !== side || songs[side] !== song) return;
       audio.src = url; audio.volume = 0.6;
       await audio.play();
-    } catch (e) { if (playing === side && songs[side] === song) { hush(); label.textContent = 'No sound'; } }
+    } catch (e) { if (playing === side && songs[side] === song) { hush(); says.textContent = 'That one won\'t play right now.'; } }
   }
   audio.onended = hush;
 
@@ -58,16 +57,16 @@
     votes = [0, 0]; voters = [[], []]; mine = null; left = LENGTH; lean = 0.32 + Math.random() * 0.36;
     waiting = Game.shuffle(Chat.NAMES, Math.random);
     songs.forEach((s, i) => {
-      stage.dress(i, img(s.cover), s.title, [s.artist, h('button.hear', { type: 'button', 'aria-label': `Hear ${s.title}`, onclick(e) { e.stopPropagation(); hear(i); } }, 'Hear it')]);
+      stage.dress(i, img(s.cover), s.title, [s.artist, h('button.hear', { type: 'button', 'aria-label': `Hear ${s.title}`, onclick() { hear(i); } })]);
     });
     stage.clear();
     fight.enter();
     clock.hidden = false;
     clock.textContent = left;
-    says.textContent = 'Go on, vote. The other voters are pretend.';
+    says.textContent = 'Tap a side to vote.';
     draw();
   }
-  function draw() { stage.score(votes, '', false); stage.seat(voters); }
+  function draw() { stage.score(votes, '', false); stage.name(voters.map(v => v.filter(x => x.me))); }
   function cast(side, name, me) {
     fight.punch(side);
     votes[side]++;
@@ -78,7 +77,7 @@
     if (left <= 0 || mine !== null) return;
     mine = side;
     cast(side, 'you', true);
-    says.textContent = `You're with ${songs[side].title}. One vote each, so it counts.`;
+    says.textContent = '';
   }
   async function finish() {
     hush();
@@ -87,7 +86,7 @@
     await fight.knockout(side);
     stage.fighter(1 - side).classList.add('out');
     stage.shout(tie ? 'Coin toss!' : Math.abs(votes[0] - votes[1]) < 3 ? 'By a hair!' : 'Knockout!', true);
-    says.textContent = `${songs[side].title} stays in.` + (mine === null ? '' : mine === side ? ' You called it.' : ' Chat didn\'t agree with you.');
+    says.textContent = `${songs[side].title} stays in.`;
   }
 
   document.querySelectorAll('.call').forEach((c, i) => { c.setAttribute('aria-label', `Vote ${i + 1}`); c.onclick = () => vote(i); });
@@ -107,16 +106,7 @@
   }, 1000);
 
   /* ---------- The crate ---------- */
-  const pick = ['3155776842', '878989033', '5114766664', '1306931615', '1251129741', '1962379246', '867825522', '9037748342', '861202821', '9016993522', '2015058202', '1977689462'];
+  const pick = ['3155776842', '878989033', '5114766664', '1306931615', '1251129741', '1962379246', '867825522', '2015058202'];
   $('#tiles').replaceChildren(...pick.map(id => LINEUPS.find(l => l.id === id)).map(l => h('li', {}, h('a', { href: 'play.html#playlist=' + l.id },
-    h('span.stack', {}, l.covers.slice(0, 3).reverse().map(c => img(`https://cdn-images.dzcdn.net/images/cover/${c}/500x500-000000-80-0-0.jpg`))),
-    h('b', {}, l.name), h('small', {}, l.who.join(', '))))));
-
-  /* ---------- Looks ---------- */
-  function wear(k) {
-    $('#look-view').replaceChildren(h('img', { src: `img/look-${k}.jpg`, alt: `A round in the ${LOOKS[k]} look`, width: 960, height: 540 }));
-    $$('#look-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
-  }
-  $('#look-tabs').replaceChildren(...Object.entries(LOOKS).map(([k, name]) => h('button', { type: 'button', 'data-k': k, onclick: () => wear(k) }, name)));
-  wear('teletext');
+    h('span.stack', {}, img(`https://cdn-images.dzcdn.net/images/cover/${l.covers[0]}/500x500-000000-80-0-0.jpg`)), h('b', {}, l.name)))));
 })();

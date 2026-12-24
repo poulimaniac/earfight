@@ -13,11 +13,11 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=5">
-<link rel="stylesheet" href="css/style.css?v=5">
-<link rel="stylesheet" href="css/themes.css?v=5">
-<link rel="stylesheet" href="css/site.css?v=5">
-<link rel="stylesheet" href="css/home.css?v=5">
+<link rel="stylesheet" href="css/fonts.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/themes.css?v=6">
+<link rel="stylesheet" href="css/site.css?v=6">
+<link rel="stylesheet" href="css/home.css?v=6">
 </head>
 <body>
 <header class="site-nav">
@@ -32,53 +32,35 @@
 
 <main class="home">
   <section class="open">
-    <h1>Two songs walk in. One walks out.</h1>
+    <h1>Two songs. Your chat picks.</h1>
     <form id="go-form">
-      <p>Your Twitch chat votes, the covers throw the punches.</p>
-      <label for="channel">Play it on your stream</label>
-      <div class="row"><input id="channel" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="your Twitch channel"><button class="btn solid">Set up a game</button></div>
-      <p id="go-hint" class="hint" role="status">Free, no login. Leave it empty to look around.</p>
+      <label for="channel">Your Twitch channel</label>
+      <div class="row"><input id="channel" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn solid">Start</button></div>
+      <p id="go-hint" role="status"></p>
     </form>
     <div id="demo" aria-label="Demo round"></div>
   </section>
 
   <section class="crate">
-    <div class="head"><h2>Pick your fighters</h2><a href="lineups.html">See all lineups</a></div>
-    <p>Tap a lineup and you're ready to play, or bring your own YouTube or Deezer playlist.</p>
+    <div class="head"><h2>Or start with a lineup</h2><a href="lineups.html">See all</a></div>
     <ul id="tiles"></ul>
-  </section>
-
-  <section class="chatter">
-    <h2>Chat runs the ring</h2>
-    <ol>
-      <li><p><small>eleni_k</small><b>2</b></p><span>A vote for the second song. One vote per battle.</span></li>
-      <li><p><small>basslinebetty</small><b>!allin 1</b></p><span>Three votes in one, once a game. Wrong side? It costs points.</span></li>
-      <li><p><small>petros_gr</small><b>!pick 7</b></p><span>Calls the overall winner before the first round.</span></li>
-      <li><p><small>oldgregg</small><b>!rematch</b></p><span>If enough voters agree, the round is played again.</span></li>
-      <li><p><small>maria_t</small><b>!song dancing queen</b></p><span>Gets a favourite into the lineup, if the streamer allows it.</span></li>
-    </ol>
-  </section>
-
-  <section class="dress">
-    <div class="head"><h2>Dress it for your stream</h2><div id="look-tabs" role="group" aria-label="Look"></div></div>
-    <div id="look-view"></div>
   </section>
 </main>
 
 <footer class="site-foot">
-  <p><b>Earfight</b> runs in your browser. No account, and nothing you do here is sent to us.</p>
-  <p>Music previews by Deezer, videos by YouTube. Earfight isn't run by Twitch, Deezer or YouTube.</p>
+  <nav aria-label="More"><a href="lineups.html">Lineups</a><a href="games.html">My games</a><a href="help.html">Help</a></nav>
+  <p>Not run by Twitch, Deezer or YouTube.</p>
 </footer>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
-<script src="js/chat.js?v=5"></script>
-<script src="js/sources.js?v=5"></script>
-<script src="js/lineups.js?v=5"></script>
-<script src="lib/three.js?v=5"></script>
-<script src="js/models.js?v=5"></script>
-<script src="js/fighters.js?v=5"></script>
-<script src="js/stage.js?v=5"></script>
-<script src="js/home.js?v=5"></script>
+<script src="js/ui.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
+<script src="js/chat.js?v=6"></script>
+<script src="js/sources.js?v=6"></script>
+<script src="js/lineups.js?v=6"></script>
+<script src="lib/three.js?v=6"></script>
+<script src="js/models.js?v=6"></script>
+<script src="js/fighters.js?v=6"></script>
+<script src="js/stage.js?v=6"></script>
+<script src="js/home.js?v=6"></script>
 </body>
 </html>

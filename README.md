@@ -13,7 +13,8 @@ Opening `index.html` directly also works, except that YouTube videos refuse to p
 
 1. Type your Twitch channel name and connect. Earfight only reads chat, so there is no login.
 2. Add songs: search, paste a YouTube or Deezer link or playlist, or paste song names one per line.
-3. Press Start and capture the browser window in OBS, with its sound. Press **H** to hide the controls.
+3. Pick a look: Two inks, Teletext, Fight poster or Jazz sleeve.
+4. Press Start and capture the browser window in OBS, with its sound. Press **H** to hide the controls.
 
 Keys: **Space** next step, **B** bracket, **H** hide controls.
 
@@ -30,6 +31,7 @@ Keys: **Space** next step, **B** bracket, **H** hide controls.
 
 ## Good to know
 
+- Any number of streamers can use the same site at once. Each game runs in that streamer's own browser.
 - Deezer songs are 30-second previews. YouTube songs start 40 seconds in.
 - Chat is read through Twitch's anonymous chat connection. It is widely used but not officially
   documented, so Twitch could change it.
@@ -38,4 +40,8 @@ Keys: **Space** next step, **B** bracket, **H** hide controls.
 
 `js/game.js` holds the rules and has no page code in it. Tests: `node --test test/*.test.js`
 
-Fonts: Sofia Sans, SIL Open Font License (`fonts/LICENSE`).
+Looks: `css/themes.css`. Each one is a block of CSS under `[data-look=name]`; add its name to the Look
+options in `index.html` to offer a new one.
+
+Fonts: Sofia Sans, Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
+`plain-zero.woff2` is one glyph made from Handjet.

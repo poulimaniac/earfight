@@ -1,0 +1,127 @@
+.look { margin-top: 1.4rem; grid-template-columns: 4rem 1fr; max-width: 40rem; }
+
+/* ---- Teletext. Only the eight colours a 1970s TV could make. One type size family, no curves,
+        and the host buttons are the four coloured keys on the remote. ---- */
+[data-look=teletext] {
+  --a: #00f; --a-ink: #ff0;
+  --b: #000; --b-ink: #0ff;
+  --bar: #000; --bar-ink: #fff;
+  --display: "Plain Zero", "Handjet", monospace;
+  --text: "Plain Zero", "Handjet", monospace;
+}
+[data-look=teletext] body { font-size: 1.35rem; line-height: 1.2; font-weight: 500; }
+[data-look=teletext] :is(b, strong, legend, label, h3, button) { font-weight: 700; }
+[data-look=teletext] :is(h1, h2) { font-weight: 800; line-height: .9; }
+[data-look=teletext] h1 { background: #ff0; color: #00f; width: max-content; padding: .02em .08em .06em; margin: 0; font-size: clamp(5rem, 14vw, 14rem); }
+[data-look=teletext] .lead { color: #fff; }
+[data-look=teletext] :is(.hint, .song small, #pick-list small) { color: #fff; font-size: 1.15rem; }
+[data-look=teletext] .strip { font-size: clamp(1.3rem, 1.9vw, 1.95rem); }
+[data-look=teletext] .strip #round { color: #0f0; }
+[data-look=teletext] .strip #message b { color: #ff0; }
+[data-look=teletext] .strip #howto { color: #0ff; }
+[data-look=teletext] .num { font-weight: 800; color: #fff; }
+[data-look=teletext] .half h2 { background: var(--ink); color: var(--bg); padding: 0 .14em; line-height: 1.12; }
+[data-look=teletext] .half .artist { color: #fff; font-size: min(5.2cqh, 6cqw); }
+[data-look=teletext] .votes { font-size: min(15cqh, 16cqw); font-weight: 800; }
+[data-look=teletext] .wall { color: #0f0; font-size: clamp(1.1rem, 3cqh, 1.6rem); line-height: 1; }
+[data-look=teletext] .wall .allin { color: #f0f; text-decoration: none; }
+[data-look=teletext] img { image-rendering: pixelated; }
+[data-look=teletext] #clock { background: #f00; color: #fff; font-weight: 800; }
+[data-look=teletext] #clock.low { background: #ff0; color: #f00; box-shadow: none; }
+[data-look=teletext] .half { transition-timing-function: steps(7); }
+[data-look=teletext] #clock { transition-timing-function: steps(7); }
+[data-look=teletext] .half.on .num { animation: flash 1s steps(1) infinite; }
+@keyframes flash { 50% { opacity: .15; } }
+[data-look=teletext] .bar { font-size: 1.25rem; }
+[data-look=teletext] .bar button { border: 0; color: #000; padding: .3rem .8rem .4rem; }
+[data-look=teletext] .bar :is(#go, #quit) { background: #f00; color: #fff; }
+[data-look=teletext] .bar :is(#more, #veto, #show-bracket) { background: #0f0; }
+[data-look=teletext] .bar [data-replay] { background: #ff0; }
+[data-look=teletext] .bar :is([data-pick], #hide-bar) { background: #0ff; }
+[data-look=teletext] .group button + button { margin-left: 3px; }
+[data-look=teletext] .rules, [data-look=teletext] .rules .hint { font-size: 1.25rem; }
+[data-look=teletext] .rules label { color: #fff; }
+[data-look=teletext] .rules .opts label:has(:checked) { color: #ff0; }
+[data-look=teletext] .tie .out { opacity: 1; color: #f00; }
+[data-look=teletext] dialog { border: 4px solid #0ff; }
+
+/* ---- Fight poster. Cheap coloured stock, black and red ink, everything centred and shouting. ---- */
+[data-look=poster] {
+  --a: #ffd21f; --a-ink: #14110f;
+  --b: #d3201f; --b-ink: #ffe98a;
+  --bar: #14110f; --bar-ink: #ffd21f;
+  --display: "Dela Gothic One", "Arial Black", sans-serif;
+}
+[data-look=poster] :is(h1, h2, .num, .votes, #clock, .big, #pick-list .n, #final h3) { font-weight: 400; }
+[data-look=poster] :is(h1, h2) { line-height: 1; }
+[data-look=poster] h1 { text-transform: uppercase; font-size: clamp(3rem, 6.9vw, 8.4rem); color: #d3201f; margin: 0; }
+[data-look=poster] .lead { font-weight: 800; border-block: 4px solid; padding: .5rem 0; margin-top: .6rem; max-width: 40rem; }
+[data-look=poster] .lineup-head h2 { font-size: 2.6rem; }
+[data-look=poster] :is(#picks h2, .half h2, #final h2) { text-transform: uppercase; }
+[data-look=poster] #picks h2 { color: #d3201f; font-size: clamp(2.4rem, 5.6vw, 6rem); }
+[data-look=poster] #pick-list .n { font-size: 1.7em; line-height: 1; color: #d3201f; }
+[data-look=poster] #pick-list.many .n { font-size: 1.15em; }
+[data-look=poster] .big { font-size: 1.6rem; padding: .8rem 1.5rem; text-transform: uppercase; }
+[data-look=poster] :is(.half.pink, .half.green) .in { align-items: center; text-align: center; }
+[data-look=poster] .half .in { gap: 1.4cqh; }
+[data-look=poster] .half .top { flex-direction: column; align-items: center; gap: 1.8cqh; }
+[data-look=poster] .half.pink .num { color: #d3201f; }
+[data-look=poster] .num { font-size: min(17cqh, 24cqw); line-height: .9; }
+[data-look=poster] .cover { width: min(35cqh, 60cqw); outline: .9cqh solid var(--ink); }
+[data-look=poster] .cover.video { width: min(56cqh, 82cqw); }
+[data-look=poster] .half h2 { font-size: min(9cqh, 8.6cqw); margin-top: 1.4cqh; padding: 0; line-height: 1.05; }
+[data-look=poster] .half h2.long { font-size: min(6.2cqh, 6.2cqw); }
+[data-look=poster] .half .artist { font-weight: 800; font-size: min(3.8cqh, 5cqw); }
+[data-look=poster] .votes { font-size: min(9cqh, 11cqw); line-height: 1; }
+[data-look=poster] .half .wall { justify-content: center; flex-direction: row; height: 6cqh; font-weight: 700; }
+[data-look=poster] .half.won .cover:not(.video) { width: min(42cqh, 60cqw); }
+[data-look=poster] .half.won h2 { font-size: min(13cqh, 7cqw); }
+[data-look=poster] .half.won h2.long { font-size: min(9cqh, 4cqw); }
+[data-look=poster] #clock { font-size: clamp(2.4rem, 8vh, 6rem); padding: .3em .35em; line-height: 1; }
+[data-look=poster] #final h2 { font-size: clamp(2.4rem, min(7vw, 13vh), 8rem); }
+[data-look=poster] #final h2.long { font-size: clamp(1.8rem, min(4.4vw, 8vh), 5rem); }
+[data-look=poster] #final h3 { font-size: 1.6rem; }
+[data-look=poster] #final .champ img { outline: 8px solid; }
+
+/* ---- Jazz sleeve. After Reid Miles at Blue Note: one accent colour, a tinted photo cropped hard
+        and run off the edge, lowercase type doing the rest. ---- */
+[data-look=sleeve] {
+  --a: #f4f3f1; --a-ink: #111;
+  --b: #0b5fa5; --b-ink: #f4f3f1;
+  --bar: #111; --bar-ink: #f4f3f1;
+  --display: "Gothic A1", "Franklin Gothic Medium", sans-serif;
+  --text: "Gothic A1", "Franklin Gothic Medium", sans-serif;
+}
+[data-look=sleeve] body { font-size: 1rem; font-weight: 500; }
+[data-look=sleeve] :is(b, strong, legend, h3, label, button) { font-weight: 900; }
+[data-look=sleeve] :is(h1, h2, .votes, .big, #final h3) { text-transform: lowercase; letter-spacing: -.055em; }
+[data-look=sleeve] h1 { font-size: clamp(4rem, 12.6vw, 13rem); color: #0b5fa5; line-height: .95; margin: -.12em 0 0 -.06em; }
+[data-look=sleeve] h2 { line-height: .98; }
+[data-look=sleeve] .lineup-head h2 { font-size: 2.8rem; }
+[data-look=sleeve] #picks h2 { font-size: clamp(2.6rem, 6.4vw, 7rem); color: #0b5fa5; }
+[data-look=sleeve] #pick-list .n { font-size: 1.8em; line-height: 1; letter-spacing: -.06em; }
+[data-look=sleeve] #pick-list.many .n { font-size: 1.2em; }
+[data-look=sleeve] .big { font-size: 1.6rem; padding: .85rem 1.5rem; }
+[data-look=sleeve] :is(.cover:not(.video), .champ) img { filter: grayscale(1) contrast(1.25); }
+/* The photo is a full-height band along the outer edge. */
+[data-look=sleeve] .half:not(.won) .cover:not(.video) { position: absolute; inset-block: 0; width: 30cqw; height: 100%; aspect-ratio: auto; background: #0b5fa5; }
+[data-look=sleeve] .half.pink:not(.won) .cover:not(.video) { left: 0; }
+[data-look=sleeve] .half.green:not(.won) .cover:not(.video) { right: 0; background: #111; }
+[data-look=sleeve] .half.pink:not(.won) .cover:not(.video) img { mix-blend-mode: screen; }
+[data-look=sleeve] .half.pink:not(.won):not(:has(.video)) .in { padding-left: calc(30cqw + 1.6rem); }
+[data-look=sleeve] .half.green:not(.won):not(:has(.video)) .in { padding-right: calc(30cqw + 1.6rem); }
+[data-look=sleeve] .num { font-size: min(40cqh, 40cqw); letter-spacing: -.08em; line-height: 1; margin: 0 0 -.14em; }
+[data-look=sleeve] .votes small { letter-spacing: -.02em; margin-left: .15em; }
+[data-look=sleeve] .half.pink .num { color: #0b5fa5; }
+[data-look=sleeve] .cover .q { color: #f4f3f1; }
+[data-look=sleeve] .half h2 { font-size: min(11cqh, 10cqw); line-height: 1; -webkit-line-clamp: 3; }
+[data-look=sleeve] .half h2.long { font-size: min(8cqh, 7.4cqw); line-height: 1.16; }
+[data-look=sleeve] .half .artist { font-size: min(3.6cqh, 4.6cqw); }
+[data-look=sleeve] .votes { font-size: min(10cqh, 12cqw); line-height: 1; }
+[data-look=sleeve] .half.won h2 { font-size: min(18cqh, 9cqw); }
+[data-look=sleeve] .half.won h2.long { font-size: min(11cqh, 5cqw); }
+[data-look=sleeve] #clock { font-size: clamp(2.6rem, 10vh, 6.5rem); letter-spacing: -.06em; padding: .25em .3em .15em; line-height: 1; }
+[data-look=sleeve] #final h2 { font-size: clamp(2.6rem, min(8.5vw, 15vh), 10rem); }
+[data-look=sleeve] #final h2.long { font-size: clamp(2rem, min(5vw, 9vh), 6rem); }
+[data-look=sleeve] #final h3 { font-size: 1.7rem; }
+@media (min-aspect-ratio: 1/1) { [data-look=poster] #clock { top: 84%; } }

@@ -15,6 +15,8 @@
     el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false).map(k => k.nodeType ? k : String(k)));
     return el;
   }
+  // Lets the browser drop accents when a look puts Greek titles in capitals.
+  const lang = t => /[\u0370-\u03ff]/.test(t) ? 'el' : null;
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -27,7 +29,7 @@
   const set = Object.assign({
     size: 16, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
     twists: Object.keys(Game.TWISTS), allin: true, rematch: true, veto: true, requests: false,
-    channel: '', volume: 70,
+    channel: '', volume: 70, look: 'inks',
   }, store.get('settings'));
   let songs = store.get('songs') || [];
   const saveSettings = () => store.set('settings', set);
@@ -107,6 +109,12 @@
     $('#chat-status').textContent = 'Pretend chat is on: 48 made-up viewers who vote at random.';
   };
 
+  /* ---------- Look ---------- */
+  function applyLook() { document.documentElement.dataset.look = set.look; }
+  applyLook();
+  // Teletext had chunky pixels, so it gets a tiny cover blown up.
+  const coverUrl = s => set.look === 'teletext' ? s.cover.replace('500x500', '56x56') : s.cover;
+
   /* ---------- Lineup ---------- */
   function addSongs(list) {
     const have = new Set(songs.map(Sources.key));
@@ -119,7 +127,7 @@
     drawLineup();
     return { added, dupes, full: songs.length >= set.size };
   }
-  const cover = s => h('img', { src: s.cover, alt: '', loading: 'lazy', onerror() { this.style.visibility = 'hidden'; } });
+  const cover = s => h('img', { src: coverUrl(s), alt: '', loading: 'lazy', onerror() { this.style.visibility = 'hidden'; } });
   const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, s.artist, extra ? ` · ${extra}` : ''));
 
   function drawLineup() {
@@ -281,7 +289,7 @@
       el.replaceChildren(...el.dataset.opts.split(',').map(o => {
         const [raw, label] = o.split(':');
         const val = isNaN(raw) ? raw : +raw;
-        const input = h('input', { type: 'radio', name: key, value: raw, onchange() { set[key] = val; saveSettings(); drawTwists(); drawLineup(); } });
+        const input = h('input', { type: 'radio', name: key, value: raw, onchange() { set[key] = val; saveSettings(); drawTwists(); drawLineup(); if (key === 'look') applyLook(); } });
         input.checked = set[key] === val;
         return h('label', {}, input, label || raw);
       }));
@@ -349,7 +357,7 @@
     halves[side].className = 'half ' + (side ? 'green' : 'pink');
     halves[side].replaceChildren(h('div.in', {},
       h('div.top', {}, h('div.num', { 'aria-hidden': 'true' }, side + 1), mount),
-      h('h2' + (title.length > 22 ? '.long' : ''), {}, title),
+      h('h2' + (title.length > 22 ? '.long' : ''), { lang: lang(title) }, title),
       h('p.artist', {}, hide ? '' : s.artist, !hide && s.by && h('small', {}, `Brought by ${s.by.name}`),
         !hide && game.format === 'king' && side === 0 && game.streak > 0 && h('small', {}, `${plural(game.streak, 'win')} in a row`)),
       h('p.votes', {}),
@@ -593,7 +601,7 @@
     const el = $('#final');
     el.className = 'screen ' + (side ? 'green' : 'pink');
     el.replaceChildren(
-      h('section.champ', {}, cover(s), h('h2' + (s.title.length > 18 ? '.long' : ''), {}, s.title),
+      h('section.champ', {}, cover(s), h('h2' + (s.title.length > 18 ? '.long' : ''), { lang: lang(s.title) }, s.title),
         h('p', {}, `${s.artist} wins it all.`, s.by && ` Brought by ${s.by.name}.`),
         called.length ? h('p', {}, `Called it from the start: ${called.slice(0, 6).join(', ')}${called.length > 6 ? ` and ${called.length - 6} more` : ''}.`) : null),
       h('aside', {},

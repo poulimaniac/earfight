@@ -173,6 +173,10 @@ body.clean .bar { display: none; }
   #pick-list.many { grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: clamp(.85rem, 1.75vh, 1.3rem); gap: .3em 1.4em; }
   #pick-list.many li { grid-template-columns: 2.2em 1fr auto; }
   #pick-list.many :is(img, .none, small) { display: none; }
+  /* 17 to 32 songs: eight rows that fill the screen */
+  #pick-list.lots { grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: clamp(.95rem, min(1.35vw, 2.5vh), 1.9rem); gap: clamp(.3rem, 1.4vh, 1rem) 1.6em; align-content: space-evenly; flex: 1; min-height: 0; }
+  #pick-list.lots li { grid-template-columns: 1.6em 1fr auto; }
+  #pick-list.lots :is(img, .none) { display: none; }
 }
 
 /* ---------- Final ---------- */

@@ -9,10 +9,12 @@
 
   /* ---------- Saved state ---------- */
   const set = Object.assign({
-    size: 16, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
+    size: 32, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
     twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, chatSongs: true, perViewer: 1,
     channel: '', volume: 70, look: 'ring',
   }, store.get('settings'));
+  // Browsers that saved the old default of 16 move to 32 once. Picking 16 again after that sticks.
+  if (!set.v) { if (set.size === 16) set.size = 32; set.v = 2; }
   let songs = store.get('songs') || [];
   const saveSettings = () => store.set('settings', set);
 
@@ -478,7 +480,7 @@
     game = Game.createGame(songs.slice(), { format: set.format, twists: set.twists.slice(), twistRate: set.twistRate });
     store.set('game', game);
     $('#pick-list').replaceChildren(...game.songs.map((s, i) => h('li', {}, h('span.n', {}, i + 1), s.cover ? thumb(s) : h('span.none'), songText(s), h('span.c', {}))));
-    $('#pick-list').className = game.songs.length <= 8 ? 'few' : game.songs.length <= 16 ? 'some' : 'many';
+    $('#pick-list').className = game.songs.length <= 8 ? 'few' : game.songs.length <= 16 ? 'some' : game.songs.length <= 32 ? 'lots' : 'many';
     dirty = true;
     show('picks');
   };

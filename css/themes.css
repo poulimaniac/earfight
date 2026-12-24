@@ -82,3 +82,4 @@
   [data-look=poster] .shouts .big, [data-look=poster] .shouts .big.long { font-size: 9cqw; }
   [data-look=sleeve] .shouts .big, [data-look=sleeve] .shouts .big.long { font-size: 16cqw; }
 }
+[data-look=poster] #pick-list.lots .n { font-size: 1.1em; }

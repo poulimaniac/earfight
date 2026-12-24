@@ -11,7 +11,7 @@
   const set = Object.assign({
     size: 16, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
     twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, requests: false,
-    channel: '', volume: 70, look: 'inks',
+    channel: '', volume: 70, look: 'ring',
   }, store.get('settings'));
   let songs = store.get('songs') || [];
   const saveSettings = () => store.set('settings', set);
@@ -103,7 +103,7 @@
     twitch.disconnect(); chatState = '';
     practice.start();
     $('#practice').textContent = 'Stop the pretend chat';
-    $('#chat-status').textContent = 'Pretend chat is on: 48 made-up viewers who vote at random.';
+    $('#chat-status').textContent = 'Pretend chat is on: 60 made-up viewers who vote at random.';
     drawSums();
   };
 
@@ -157,7 +157,7 @@
   }
 
   /* ---------- Look ---------- */
-  if (!LOOKS[set.look]) set.look = 'inks';
+  if (!LOOKS[set.look]) set.look = 'ring';
   function applyLook() { $('#stage').dataset.look = set.look; }
   applyLook();
   // Teletext had chunky pixels, so it gets a tiny cover blown up.
@@ -405,7 +405,7 @@
     $('#look-picker').replaceChildren(...Object.entries(LOOKS).map(([k, name], i) => {
       const input = h('input', { type: 'radio', name: 'look', onchange() { set.look = k; saveSettings(); applyLook(); drawSums(); } });
       input.checked = set.look === k;
-      return h('label.look-pick', {}, UI.round(k, [DEMO[i * 2], DEMO[i * 2 + 1]], [6, 4]), h('b', {}, name), input);
+      return h('label.look-pick', {}, h('img', { src: `img/look-${k}.jpg`, alt: '', width: 960, height: 540 }), h('b', {}, name), input);
     }));
   }
   function drawRules() {
@@ -452,7 +452,7 @@
     $('#unfinished').hidden = true;
     game = Game.createGame(songs.slice(), { format: set.format, twists: set.twists.slice(), twistRate: set.twistRate });
     store.set('game', game);
-    $('#pick-list').replaceChildren(...game.songs.map((s, i) => h('li', {}, h('span.n', {}, i + 1), songText(s), h('span.c', {}))));
+    $('#pick-list').replaceChildren(...game.songs.map((s, i) => h('li', {}, h('span.n', {}, i + 1), s.cover ? thumb(s) : h('span.none'), songText(s), h('span.c', {}))));
     $('#pick-list').className = game.songs.length <= 8 ? 'few' : game.songs.length <= 16 ? 'some' : 'many';
     dirty = true;
     show('picks');
@@ -465,31 +465,21 @@
   }
 
   /* ---------- Match ---------- */
-  let arena = null;
-  /* Every vote is a punch. In a secret vote they'd give the score away, so both gloves stay down. */
+  let stage = null, fight = null;
+  /* Every vote is a punch. In a secret vote they'd give the score away, so the gloves stay up. */
   function hit(side, allin, name) {
-    const songOn = phase === 'play1' || phase === 'play2';
     if (game.match.twist === 'secret') return;
-    if (arena) arena.punch(side, allin);
-    if (!songOn) Sfx.punch(side, allin); // never over the music
-    if (allin) shout(`${name} is all in!`);
-  }
-  function shout(text, big) {
-    const el = h('p.shout' + (big ? '.big-shout' : ''), {}, text);
-    if (big) $('#shouts').replaceChildren(el); else $('#shouts').append(el);
-    setTimeout(() => el.remove(), big ? 2000 : 1500);
+    fight.punch(side, allin);
+    if (phase !== 'play1' && phase !== 'play2') Sfx.punch(side, allin); // never over the music
+    if (allin) stage.shout(`${name} is all in!`);
   }
   /* Announces the round when it's a special one. */
   function announce() {
     const m = game.match, tw = m.twist && Game.TWISTS[m.twist];
-    $('#card').replaceChildren();
-    if (!tw && !m.isFinal) return;
-    const el = h('div', { style: `--for: ${tw ? 4.2 : 2.6}s` }, h('small', {}, m.isFinal && tw ? 'The final, with a twist' : tw ? 'This round has a twist' : 'Last two standing'), h('h2', {}, tw ? tw.name : 'The final'), tw && h('p', {}, tw.rule));
-    $('#card').append(el);
-    setTimeout(() => el.remove(), tw ? 4200 : 2600);
+    if (tw) stage.announce(m.isFinal ? 'The final, with a twist' : 'This round has a twist', tw.name, tw.rule, 4.2);
+    else if (m.isFinal) stage.announce('Last two standing', 'The final', '', 2.6);
   }
   const decks = [new Player.Deck(), new Player.Deck()];
-  const halves = $$('.half');
   const ballot = new Game.Ballot();
   let walls = [[], []];
   let phase = '', step = 0, deadline = 0, dirty = false, won = null, overtimeDone = false, coin = false;
@@ -502,32 +492,32 @@
 
   function setPhase(p) { phase = $('#match').dataset.phase = p; dirty = true; }
 
-  function drawHalf(side) {
-    const s = song(side), hide = game.match.twist === 'blind' && phase !== 'result';
-    const video = s.src === 'yt';
-    const title = hide ? `Song ${side + 1}` : s.title;
-    halves[side].className = 'half ' + (side ? 'green' : 'pink');
-    halves[side].replaceChildren(UI.corner(side, hide ? h('span.q', {}, '?') : video ? null : cover(s), title, [hide ? '' : s.artist, !hide && s.by && h('small', {}, `Brought by ${s.by.name}`),
-        !hide && game.format === 'king' && side === 0 && game.streak > 0 && h('small', {}, `${plural(game.streak, 'win')} in a row`)], null, video && !hide));
-    return halves[side].querySelector('.cover');
+  function dress(side) {
+    const s = song(side), hide = game.match.twist === 'blind' && phase !== 'result', video = s.src === 'yt' && !hide;
+    return stage.dress(side, hide ? h('span.q', {}, '?') : video ? null : cover(s), hide ? `Song ${side + 1}` : s.title,
+      hide ? [] : [s.artist, s.by && h('small', {}, `Brought by ${s.by.name}`),
+        game.format === 'king' && side === 0 && game.streak > 0 && h('small', {}, `${plural(game.streak, 'win')} in a row`)], video);
   }
+  function dropEars() { const e = stage.$('.ears'); if (e) e.remove(); }
 
   function startMatch(replay) {
     if (!replay) {
       if (!Game.nextMatch(game)) return finish();
     }
     show('match');
+    if (!stage) {
+      stage = Stage.build($('#match .scene'));
+      fight = stage.fight;
+      // With no keyboard there's no H key, so tapping the ring brings the controls back.
+      stage.el.onclick = () => document.body.classList.remove('clean');
+    } else Fighters.on(stage.el);
     const my = ++step;
+    stage.clear(); dropEars();
     ballot.clear(); walls = [[], []]; wantRematch = new Set();
     won = null; overtimeDone = coin = false; note = ''; deadline = 0;
     setPhase('play1');
-    const loads = [0, 1].map(side => decks[side].load(song(side), drawHalf(side)).catch(e => { note = e.message; dirty = true; }));
-    halves.forEach(el => el.classList.add('fresh'));
-    void $('#match .ring').offsetWidth; // so the records start off screen before they slam in
-    halves.forEach(el => el.classList.remove('fresh'));
-    arena = Arena.on($('#match .ring'));
-    if (arena) { arena.recolor(); arena.hide(false); arena.nervous(false); }
-    $('#shouts').replaceChildren();
+    const loads = [0, 1].map(side => decks[side].load(song(side), dress(side)).catch(e => { note = e.message; dirty = true; }));
+    fight.nervous(false); fight.enter();
     announce();
     playBoth(my, loads);
   }
@@ -538,10 +528,10 @@
     from: 40, // videos only: skip the intro
   });
   async function playSide(side, my) {
-    halves[side].classList.add('on');
+    stage.fighter(side).classList.add('playing'); fight.dance(side);
     try { await decks[side].play(clip()); }
     catch (e) { if (my === step) { note = e.message; dirty = true; await sleep(2500); } }
-    halves[side].classList.remove('on');
+    stage.fighter(side).classList.remove('playing'); fight.dance(-1);
   }
   async function playBoth(my, loads) {
     for (const side of [0, 1]) {
@@ -571,7 +561,7 @@
       ballot.clear(); walls = [[], []];
       deadline = Date.now() + 15000;
       setPhase('overtime');
-      Sfx.bell(2); shout('Tied! Vote again', true);
+      Sfx.bell(2); stage.shout('Tied! Vote again', true);
       return;
     }
     if (side === null) { side = Math.random() < 0.5 ? 0 : 1; coin = true; }
@@ -582,23 +572,26 @@
     const my = ++step;
     decks.forEach(d => d.stop());
     won = side; deadline = 0;
-    if (arena) {
-      setPhase('ko'); // nothing can be pressed while the punch is in the air
-      arena.nervous(false);
-      await arena.knockout(side, halves[1 - side].querySelector('.record'));
-      if (my !== step) return;
-    }
+    setPhase('ko'); // nothing can be pressed while the punch is in the air
+    fight.nervous(false);
+    await fight.knockout(side);
+    if (my !== step) return;
     Sfx.knockout();
-    if (!Arena.calm) $('#match .ring').animate([{ translate: '0 0', scale: 1.03 }, { translate: `${side ? -14 : 14}px 6px`, scale: 1.05 }, { translate: `${side ? 11 : -11}px -5px`, scale: 1.04 }, { translate: '-5px 2px', scale: 1.02 }, { translate: '0 0', scale: 1 }], 340);
-    halves[1 - side].classList.add('floored');
-    shout(verdict(), true);
-    if (arena) { await sleep(650); if (my !== step) return; arena.hide(true); }
+    if (!Fighters.calm) stage.el.animate([{ translate: '0 0', scale: 1.03 }, { translate: `${side ? -14 : 14}px 6px`, scale: 1.05 }, { translate: `${side ? 11 : -11}px -5px`, scale: 1.04 }, { translate: '-5px 2px', scale: 1.02 }, { translate: '0 0', scale: 1 }], 340);
+    stage.fighter(1 - side).classList.add('out');
+    stage.shout(verdict(), true);
+    await sleep(Fighters.calm ? 0 : 1500);
+    if (my !== step) return;
     const wasBlind = game.match.twist === 'blind';
     setPhase('result');
-    if (wasBlind) drawHalf(side), drawHalf(1 - side);
-    halves[side].classList.add('won');
-    halves[1 - side].classList.add('lost');
-    halves[side].querySelector('.tally').replaceWith(earsList());
+    if (wasBlind) { // now everyone may see what was playing
+      dress(0); dress(1);
+      stage.fighter(1 - side).classList.add('out');
+      if (song(side).src === 'yt') await decks[side].load(song(side), stage.fighter(side).querySelector('.cover')).catch(() => {});
+      if (my !== step) return;
+    }
+    stage.fighter(side).classList.add('playing');
+    stage.$('.hud').after(earsList());
     decks[side].play({ rate: 1, seconds: 0, from: 40 }).catch(() => {});
     if (my === step) dirty = true;
   }
@@ -616,7 +609,7 @@
     const g = JSON.parse(JSON.stringify(game));
     Game.settle(g, ballot, won);
     const top = Game.leaderboard(g, 5);
-    return h('div.ears', {}, top.length ? h('h3', {}, 'Best ears in chat') : null,
+    return h('div.ears' + (won === 0 ? '.right' : ''), top.length ? {} : { hidden: '' }, h('h3', {}, 'Best ears in chat'),
       h('ol', {}, top.map(e => h('li', {}, h('span', {}, e.name), h('span', {}, plural(e.points, 'point'))))));
   }
 
@@ -653,17 +646,15 @@
     if (game.vetoUsed) return;
     game.vetoUsed = true;
     const side = 1 - won;
-    drawHalf(0); drawHalf(1);
+    dropEars(); fight.enter(); dress(0); dress(1);
     // A redraw drops the video players, so load the new winner again.
-    decks[side].load(song(side), halves[side].querySelector('.cover')).then(() => reveal(side), () => reveal(side));
+    decks[side].load(song(side), stage.fighter(side).querySelector('.cover')).then(() => reveal(side), () => reveal(side));
   };
   $('#volume').value = set.volume;
   Player.setVolume(set.volume / 100);
   Sfx.volume(set.volume / 100); Sfx.enabled = set.sounds;
   $('#volume').oninput = e => { set.volume = +e.target.value; Sfx.volume(set.volume / 100); Player.setVolume(set.volume / 100); saveSettings(); };
   const toggleBar = () => document.body.classList.toggle('clean');
-  // With no keyboard there's no H key, so tapping the game brings the controls back.
-  $('#match .ring').onclick = () => document.body.classList.remove('clean');
   $('#hide-bar').onclick = toggleBar;
   $('#quit').onclick = () => { if (confirm('End this game? The lineup is kept.')) toSetup(); };
   function toSetup() {
@@ -677,7 +668,7 @@
   function drawMatch() {
     const m = game.match, t = ballot.tally(), secret = m.twist === 'secret' && phase !== 'result';
     const tw = m.twist && Game.TWISTS[m.twist];
-    $('#round').textContent = m.label;
+    stage.$('.round').textContent = m.label;
 
     let msg = tw ? [h('b', {}, tw.name + '. '), tw.rule] : [];
     if (phase === 'overtime') msg = [h('b', {}, 'Tied! '), 'Everyone votes again.'];
@@ -692,51 +683,31 @@
     }
     if (chatTrouble) msg = [chatTrouble];
     if (note) msg = [note];
-    $('#message').replaceChildren(...msg);
 
-    $('#howto').textContent = phase === 'result'
-      ? (canRematch() && ballot.size ? `!rematch ${wantRematch.size}/${Game.rematchNeeded(ballot.size)}` : '')
-      : `Type 1 or 2${set.allin ? ', or !allin 1' : ''}`;
+    if (!msg.length) msg = [set.allin ? 'Type 1 or 2 in chat. !allin counts as three votes, once a game.' : 'Type 1 or 2 in chat.'];
+    if (secret && phase !== 'overtime') msg = [h('b', {}, tw.name + '. '), `${plural(ballot.size, 'vote')} in.`];
+    if (phase === 'result' && canRematch() && ballot.size) msg.push(` !rematch ${wantRematch.size}/${Game.rematchNeeded(ballot.size)}`);
+    stage.$('.says').replaceChildren(...msg);
     $('#go').textContent = { play1: 'Skip to song 2', play2: 'Skip to the vote', vote: 'Close the vote', overtime: 'Close the vote',
                              stuck: 'Give chat 15 s', ko: 'Next round', result: m.isFinal ? 'Crown the winner' : 'Next round' }[phase] || '';
     $('#go').disabled = phase === 'ko';
     $('#veto').disabled = game.vetoUsed || Game.survivor(t, m.twist) !== won; // nothing to overrule if chat didn't decide
     $('#veto').hidden = !set.veto;
 
-    // The line between the songs is the vote count. A few phantom votes keep the first one from slamming it across.
-    let split = 50;
-    if (phase === 'result') split = won === 0 ? 92 : 8;
-    else if (!secret) split = UI.splitFor(t);
-    $('#match .ring').style.setProperty('--split', split + '%');
-
-    if (phase !== 'result') [0, 1].forEach(side => {
-      const count = halves[side].querySelector('.votes');
-      if (!secret && count.dataset.n !== String(t[side])) {
-        if (t[side]) { count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump'); }
-        count.dataset.n = t[side];
-      }
-      const what = m.twist === 'voteout' ? 'against' : t[side] === 1 ? 'vote' : 'votes';
-      count.replaceChildren(secret ? '?' : String(t[side]), h('small', {}, secret ? 'votes' : what));
-      const ul = halves[side].querySelector('.wall');
-      const seen = new Map([...ul.children].map(li => [li.dataset.k, li]));
-      ul.replaceChildren(...(secret ? [] : walls[side]).map(v => {
-        const k = v.uid + (v.allin ? '!' : '');
-        return seen.get(k) || h('li' + (v.allin ? '.allin' : ''), { 'data-k': k }, v.name);
-      }));
-    });
-    if (secret) $('#howto').textContent = `${plural(ballot.size, 'vote')} in. Type 1 or 2`;
+    stage.score(t, m.twist === 'voteout' ? 'against' : '', secret);
+    stage.seat(secret ? [[], []] : walls);
   }
 
   setInterval(() => {
     if (screen === 'picks' && dirty) { dirty = false; drawPicks(); }
     if (screen !== 'match' || !game || !game.match) return;
-    const clock = $('#clock');
+    const clock = stage.$('.clock');
     if (deadline) {
       const left = Math.ceil((deadline - Date.now()) / 1000);
       if (left <= 0) closeVote();
       else {
-        if (clock.textContent !== String(left) && left <= 5 && phase !== 'result') { Sfx.tick(); if (arena) arena.nervous(true); }
-        if (left > 5 && arena) arena.nervous(false);
+        if (clock.textContent !== String(left) && left <= 5 && phase !== 'result') { Sfx.tick(); fight.nervous(true); }
+        if (left > 5) fight.nervous(false);
         clock.textContent = left; clock.classList.toggle('low', left <= 5);
       }
     }
@@ -754,7 +725,7 @@
         h('li', {}, h('b', {}, game.songs[r.winner].title), ` beat ${game.songs[r.loser].title}`)) : h('li', {}, 'No rounds played yet.')));
       return;
     }
-    $('#bracket-body').replaceChildren(...game.rounds.map((round, r) => h('section.round', {}, h('h3', {}, Game.roundName(round.length)),
+    $('#bracket-body').replaceChildren(...game.rounds.map((round, r) => h('section.round-col', {}, h('h3', {}, Game.roundName(round.length)),
       h('ul', {}, round.map((x, i) => {
         const now = m && m.r === r && m.i === i;
         const row = s => h('span' + (x.w === null || s === null ? '' : x.w === s ? '.win' : '.out'), {}, name(s));
@@ -782,29 +753,30 @@
     store.del('game');
     store.set('past', [{ at: Date.now(), winner: s, songs: game.songs, top: top.slice(0, 3).map(e => ({ name: e.name, points: e.points })) },
       ...(store.get('past') || [])].slice(0, 30));
-    const side = won || 0;
     const copy = h('button', { type: 'button', async onclick() {
       try { await navigator.clipboard.writeText(text); this.textContent = 'Copied'; } catch (e) { prompt('Copy this:', text); }
     } }, 'Copy result');
     const link = s.src === 'yt' ? `https://www.youtube.com/watch?v=${s.id}` : `https://www.deezer.com/track/${s.id}`;
     const el = $('#final');
-    el.className = 'screen ' + (side ? 'green' : 'pink');
-    el.replaceChildren(
-      h('section.champ', {}, h('div.record', {}, h('div.disc.gold', {}, h('i')), h('div.cover', {}, cover(s))), h('h2' + (s.title.length > 18 ? '.long' : ''), { lang: lang(s.title) }, s.title),
-        h('p', {}, `${s.artist} wins it all.`, s.by && ` Brought by ${s.by.name}.`),
+    const ring = h('div');
+    el.replaceChildren(ring, h('div.champ-text', {},
+      h('div', {}, h('h2' + (s.title.length > 18 ? '.long' : ''), { lang: lang(s.title) }, s.title),
+        h('p.lead', {}, `${s.artist} wins it all.`, s.by && ` Brought by ${s.by.name}.`),
         called.length ? h('p', {}, `Called it from the start: ${called.slice(0, 6).join(', ')}${called.length > 6 ? ` and ${called.length - 6} more` : ''}.`) : null),
-      h('aside', {},
-        top.length ? h('div', {}, h('h3', {}, 'Best ears in chat'), h('ol', {}, top.map(e => h('li', {}, h('span', {}, e.name), h('span', {}, plural(e.points, 'point')))))) : null,
-        h('div', {}, h('h3', {}, 'It beat'), h('ul', {}, path.map(r => h('li', {}, h('span', {}, game.songs[r.loser].title),
+      h('div.cols', {},
+        top.length ? h('div', {}, h('h3', {}, 'Best ears in chat'), h('ol', {}, top.slice(0, 8).map(e => h('li', {}, h('span', {}, e.name), h('span', {}, plural(e.points, 'point')))))) : null,
+        h('div', {}, h('h3', {}, 'Knocked out'), h('ul', {}, path.map(r => h('li', {}, h('span', {}, game.songs[r.loser].title),
           h('span', {}, r.voters ? `${Math.max(...r.tally)} to ${Math.min(...r.tally)}` : '')))))),
       h('footer', {},
         h('button.big', { type: 'button', onclick: toSetup }, 'New game'), copy,
-        h('a', { href: 'games.html', style: 'color:inherit;font-weight:700' }, 'My games'),
-        h('a', { href: link, target: '_blank', rel: 'noopener', style: 'color:inherit;font-weight:700' }, `Hear it in full on ${s.src === 'yt' ? 'YouTube' : 'Deezer'}`)));
+        h('a', { href: 'games.html' }, 'My games'),
+        h('a', { href: link, target: '_blank', rel: 'noopener' }, `Hear it in full on ${s.src === 'yt' ? 'YouTube' : 'Deezer'}`))));
     step++; setPhase('');
     show('final');
-    arena = Arena.on(el);
-    if (arena) arena.shower(7);
+    const solo = Stage.build(ring, { solo: true });
+    solo.dress(0, cover(s));
+    solo.fighter(0).classList.add('champ');
+    solo.fight.champion(); solo.fight.shower(7);
     Sfx.bell(3);
     decks[0].unload(); decks[1].unload();
     if (s.src === 'dz') decks[0].load(s).then(() => decks[0].play({ rate: 1, seconds: 0 })).catch(() => {});

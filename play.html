@@ -6,17 +6,17 @@
 <title>Set up a game: Earfight</title>
 <meta name="description" content="Set up a song tournament for your Twitch chat.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#093d2c">
+<meta name="theme-color" content="#9fd0ff">
 <meta property="og:title" content="Set up a game: Earfight">
 <meta property="og:description" content="Set up a song tournament for your Twitch chat.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=4">
-<link rel="stylesheet" href="css/style.css?v=4">
-<link rel="stylesheet" href="css/themes.css?v=4">
-<link rel="stylesheet" href="css/site.css?v=4">
+<link rel="stylesheet" href="css/fonts.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/themes.css?v=5">
+<link rel="stylesheet" href="css/site.css?v=5">
 </head>
 <body data-screen="setup">
 <header class="site-nav">
@@ -33,9 +33,9 @@
   <div id="unfinished" hidden><p>You have an unfinished game.</p><button type="button" class="btn" id="carry-on">Carry on</button><button type="button" class="link" id="drop-game">Throw it away</button></div>
 
   <div class="steps" role="group" aria-label="Steps">
-    <button type="button" id="tab-1"><b>1. Channel</b><small id="sum-1"></small></button>
-    <button type="button" id="tab-2"><b>2. Songs</b><small id="sum-2"></small></button>
-    <button type="button" id="tab-3"><b>3. Rules</b><small id="sum-3"></small></button>
+    <button type="button" id="tab-1"><i>1</i><b>Channel</b><small id="sum-1"></small></button>
+    <button type="button" id="tab-2"><i>2</i><b>Songs</b><small id="sum-2"></small></button>
+    <button type="button" id="tab-3"><i>3</i><b>Rules</b><small id="sum-3"></small></button>
   </div>
 
   <section id="step-1" class="step">
@@ -102,7 +102,7 @@
   </div>
 </main>
 
-<div id="stage" data-look="inks">
+<div id="stage" data-look="ring">
 <main id="picks" class="screen" hidden>
   <header>
     <h2>Who wins it all?</h2>
@@ -113,15 +113,7 @@
 </main>
 
 <main id="match" class="screen" hidden>
-  <header class="strip" role="status"><b id="round"></b><span id="message"></span><span id="howto"></span></header>
-  <div class="ring">
-    <section class="half pink"></section>
-    <section class="half green"></section>
-    <div class="ref" aria-hidden="true"><img src="img/sticker.svg" alt=""></div>
-    <div id="clock" hidden></div>
-    <div id="card" role="status"></div>
-    <div id="shouts" aria-hidden="true"></div>
-  </div>
+  <div class="scene"></div>
   <nav class="bar" aria-label="Host controls">
     <button type="button" id="go" class="solid"></button>
     <span class="group in-vote"><button type="button" data-replay="0">Play 1</button><button type="button" data-replay="1">Play 2</button></span>
@@ -142,16 +134,17 @@
 </div>
 
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=4"></script>
-<script src="js/game.js?v=4"></script>
-<script src="js/chat.js?v=4"></script>
-<script src="js/sources.js?v=4"></script>
-<script src="js/player.js?v=4"></script>
-<script src="js/lineups.js?v=4"></script>
-<script src="lib/three.js?v=4"></script>
-<script src="js/models.js?v=4"></script>
-<script src="js/arena.js?v=4"></script>
-<script src="js/sfx.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/ui.js?v=5"></script>
+<script src="js/game.js?v=5"></script>
+<script src="js/chat.js?v=5"></script>
+<script src="js/sources.js?v=5"></script>
+<script src="js/player.js?v=5"></script>
+<script src="js/lineups.js?v=5"></script>
+<script src="lib/three.js?v=5"></script>
+<script src="js/models.js?v=5"></script>
+<script src="js/fighters.js?v=5"></script>
+<script src="js/stage.js?v=5"></script>
+<script src="js/sfx.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

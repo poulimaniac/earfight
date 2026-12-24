@@ -1,154 +1,91 @@
-/* ---- Teletext. Only the eight colours a 1970s TV could make. One type size family, no curves,
-        and the host buttons are the four coloured keys on the remote. ---- */
+/* Other looks for the stream. They re-dress the same ring: colours, letters and a few habits. */
+
+/* ---- Teletext. Only the eight colours a 1970s TV could make, on fat pixels. ---- */
 [data-look=teletext] {
-  --a: #00f; --a-ink: #ff0;
-  --b: #000; --b-ink: #0ff;
-  --bar: #000; --bar-ink: #fff;
-  --display: "Plain Zero", "Handjet", monospace;
-  --text: "Plain Zero", "Handjet", monospace;
+  --a: #f00; --a-ink: #ff0; --b: #00f; --b-ink: #0ff; --pop: #ff0; --pop-ink: #f00;
+  --wall: #000; --wall-ink: #fff; --glow: #000; --mat: #0f0; --apron: #000; --apron-ink: #fff; --bar: #000; --bar-ink: #fff;
+  --limb: #fff; --trim: #0ff; --glove-a: #f00; --glove-b: #0af; --track: #fff; --shade: #00f; --grain: 6; --num: #ff0; --num-2: #0ff;
+  --display: "Plain Zero", "Handjet", monospace; --title: "Plain Zero", "Handjet", monospace; --text: "Plain Zero", "Handjet", monospace;
+  font-weight: 500; font-variation-settings: normal;
 }
-[data-look=teletext] { font-size: 1.35rem; line-height: 1.2; font-weight: 500; }
-[data-look=teletext] :is(b, strong, legend, label, h3, button) { font-weight: 700; }
-[data-look=teletext] :is(h1, h2) { font-weight: 800; line-height: .9; }
-[data-look=teletext] :is(.hint, .song small, #pick-list small) { color: #fff; font-size: 1.15rem; }
-[data-look=teletext] .strip { font-size: clamp(1.3rem, 1.9vw, 1.95rem); }
-[data-look=teletext] .strip #round { color: #0f0; }
-[data-look=teletext] .strip #message b { color: #ff0; }
-[data-look=teletext] .strip #howto { color: #0ff; }
-[data-look=teletext] .num { font-weight: 800; color: #fff; }
-[data-look=teletext] .half h2 { background: var(--ink); color: var(--bg); padding: 0 .14em; line-height: 1.12; }
-[data-look=teletext] .half .artist { color: #fff; font-size: min(5.2cqh, 6cqw); }
-[data-look=teletext] { --grain: 7; --cuff-a: #fff; --cuff-b: #f00; --ear: #f0f; }
-[data-look=teletext] .disc { display: none; }
-[data-look=teletext] .num { font-size: min(26cqh, 26cqw); }
-[data-look=teletext] :is(.num, .votes) small { color: #0f0; font-size: max(.2em, 1rem); }
-[data-look=teletext] .votes { font-size: min(20cqh, 20cqw); font-weight: 800; }
-[data-look=teletext] .half h2 { display: inline-block; font-size: min(10cqh, 9.5cqw); }
-[data-look=teletext] .half h2.long { font-size: min(7.6cqh, 7.4cqw); }
-[data-look=teletext] .half.won h2 { font-size: min(17cqh, 9cqw); }
-[data-look=teletext] .half.won h2.long { font-size: min(11cqh, 6cqw); }
-[data-look=teletext] .wall { color: #0f0; line-height: 1.1; font-size: clamp(1.1rem, 3cqh, 1.7rem); }
-[data-look=teletext] .half .record { transition-timing-function: steps(6); }
-[data-look=teletext] .wall .allin { color: #f0f; text-decoration: none; }
-[data-look=teletext] img { image-rendering: pixelated; }
-[data-look=teletext] #clock { background: #f00; color: #fff; font-weight: 800; }
-[data-look=teletext] #clock.low { background: #ff0; color: #f00; box-shadow: none; }
-[data-look=teletext] .half { transition-timing-function: steps(7); }
-[data-look=teletext] #clock { transition-timing-function: steps(7); }
-[data-look=teletext] .half.on .num { animation: flash 1s steps(1) infinite; }
-@keyframes flash { 50% { opacity: .15; } }
-[data-look=teletext] .bar { font-size: 1.25rem; }
-[data-look=teletext] .bar button { border: 0; color: #000; padding: .3rem .8rem .4rem; }
-[data-look=teletext] .bar :is(#go, #quit) { background: #f00; color: #fff; }
-[data-look=teletext] .bar :is(#more, #veto, #show-bracket) { background: #0f0; }
-[data-look=teletext] .bar [data-replay] { background: #ff0; }
-[data-look=teletext] .bar :is([data-pick], #hide-bar) { background: #0ff; }
-[data-look=teletext] .group button + button { margin-left: 3px; }
-[data-look=teletext] .tie .out { opacity: 1; color: #f00; }
+[data-look=teletext] * { border-radius: 0 !important; font-variation-settings: normal !important; }
+[data-look=teletext] .disc, [data-look=teletext] .disc::after { border-radius: 50% !important; }
+[data-look=teletext] :is(h1, h2, .call b, .votes b, .clock, .big, #pick-list .n, .shouts > *) { font-weight: 800 !important; }
+[data-look=teletext] .plate h2 { font-size: min(8cqh, 4.6cqw); color: #ff0; }
+[data-look=teletext] .plate h2.long { font-size: min(6.4cqh, 3.8cqw); }
+[data-look=teletext] .plate[data-side="1"] h2 { color: #0ff; }
+[data-look=teletext] .artist, [data-look=teletext] .says { font-size: clamp(1.15rem, min(4cqh, 2.6cqw), 2.1rem); }
+[data-look=teletext] .round { color: #0f0; font-size: clamp(1.1rem, 3.4cqh, 1.8rem); }
+[data-look=teletext] .names u { background: #000; color: #0f0; font-size: clamp(1.1rem, 3cqh, 1.6rem); }
+[data-look=teletext] .fan i::after { border-radius: 0 !important; }
+[data-look=teletext] .cover img { image-rendering: pixelated; }
+[data-look=teletext] .mat img { display: none; }
+[data-look=teletext] .ears { border: 3px solid #0ff; font-size: clamp(1.15rem, 3cqh, 1.7rem); line-height: 1.2; }
+[data-look=teletext] .life i { transition-timing-function: steps(5); }
+[data-look=teletext] button { --key: #0ff; --key-ink: #000; --lip: #0aa; font-size: 1.15rem; line-height: 1.1; }
+[data-look=teletext] .solid, [data-look=teletext] .big { --key: #f00; --key-ink: #fff; --lip: #a00; }
+[data-look=teletext] #final h2 { color: #ff0; }
+[data-look=teletext] :is(#final, #picks) { font-size: 1.25rem; line-height: 1.25; }
+[data-look=teletext] .tie { background: #00f; color: #fff; }
+[data-look=teletext] .tie.now { background: #ff0; color: #000; }
 [data-look=teletext] dialog { border: 4px solid #0ff; }
 
-/* ---- Fight poster. Cheap coloured stock, black and red ink, everything centred and shouting. ---- */
+/* ---- Fight poster. Cheap yellow stock, black and red ink, shouting. ---- */
 [data-look=poster] {
-  --a: #ffd21f; --a-ink: #14110f;
-  --b: #d3201f; --b-ink: #ffe98a;
-  --bar: #14110f; --bar-ink: #ffd21f;
-  --display: "Dela Gothic One", "Arial Black", sans-serif;
+  --a: #d3201f; --a-ink: #fff3c4; --b: #14110f; --b-ink: #ffd21f; --pop: #14110f; --pop-ink: #ffd21f;
+  --wall: #ffd21f; --wall-ink: #14110f; --glow: #ffe57a; --mat: #fff3c4; --apron: #fff3c4; --apron-ink: #14110f; --bar: #14110f; --bar-ink: #ffd21f;
+  --limb: #14110f; --trim: #fff3c4; --track: #b98a00; --shade: #ffd21f; --glove-b: #2b2622;
+  --display: "Dela Gothic One", "Arial Black", sans-serif; --title: "Dela Gothic One", "Arial Black", sans-serif;
 }
-[data-look=poster] :is(h1, h2, .num, .votes, #clock, .big, #pick-list .n, #final h3) { font-weight: 400; }
-[data-look=poster] :is(h1, h2) { line-height: 1; }
-[data-look=poster] :is(#picks h2, .half h2, #final h2) { text-transform: uppercase; }
-[data-look=poster] #picks h2 { color: #d3201f; font-size: clamp(2.4rem, 5.6vw, 6rem); }
-[data-look=poster] #pick-list .n { font-size: 1.7em; line-height: 1; color: #d3201f; }
-[data-look=poster] #pick-list.many .n { font-size: 1.15em; }
-[data-look=poster] .big { font-size: 1.6rem; padding: .8rem 1.5rem; text-transform: uppercase; }
-[data-look=poster] { --cuff-a: #d3201f; --cuff-b: #14110f; }
-[data-look=poster] .half:is(.pink, .green) .in { align-items: center; justify-items: center; text-align: center; gap: 1.6cqh; padding-top: 6cqh;
-  grid-template: "rec" auto "words" minmax(0, 1fr) "tally" auto / minmax(0, 1fr); }
-[data-look=poster] .half .record { justify-self: center; width: min(46cqh, 60cqw); }
-[data-look=poster] .half .record.has-video { width: min(80cqh, 76cqw); }
-[data-look=poster] .cover { outline: .9cqh solid var(--ink); }
-[data-look=poster] .num { position: absolute; bottom: 3cqh; font-size: min(21cqh, 20cqw); line-height: .85; }
-[data-look=poster] .half.pink .num { left: clamp(1rem, 4cqw, 4rem); color: #d3201f; }
-[data-look=poster] .half.green .num { right: clamp(1rem, 4cqw, 4rem); }
-[data-look=poster] .half h2 { font-size: min(8.6cqh, 7.6cqw); line-height: 1.05; }
-[data-look=poster] .half h2.long { font-size: min(6.2cqh, 5.6cqw); }
-[data-look=poster] .half .artist { font-weight: 800; font-size: min(3.8cqh, 4.6cqw); }
-[data-look=poster] .votes { font-size: min(14cqh, 13cqw); line-height: .85; }
-[data-look=poster] .wall { display: none; }
-[data-look=poster] .half.won .in.in { grid-template: "rec" auto "words" minmax(0, 1fr) / minmax(0, 1fr); }
-[data-look=poster] .half .ears { position: absolute; right: clamp(1rem, 3cqw, 3rem); top: 6cqh; width: 24cqw; }
-[data-look=poster] .half.won h2 { font-size: min(13cqh, 7cqw); }
-[data-look=poster] .half.won h2.long { font-size: min(9cqh, 4cqw); }
-[data-look=poster] :is(.shout, #card h2) { font-weight: 400 !important; text-transform: uppercase; }
-[data-look=poster] #shouts .big-shout { font-size: clamp(2.2rem, min(15vh, 9vw), 10rem); line-height: 1; }
-[data-look=poster] #card h2 { font-size: clamp(2.2rem, min(13vh, 8vw), 9rem); }
-[data-look=poster] #clock { font-size: clamp(2rem, 7vh, 5rem); padding: .3em .35em; line-height: 1; }
-[data-look=poster] #final h2 { font-size: clamp(2.4rem, min(7vw, 13vh), 8rem); }
-[data-look=poster] #final h2.long { font-size: clamp(1.8rem, min(4.4vw, 8vh), 5rem); }
-[data-look=poster] #final h3 { font-size: 1.6rem; }
+[data-look=poster] .plate h2 { font-weight: 400; text-transform: uppercase; font-size: min(5.2cqh, 2.9cqw); line-height: 1.12; }
+[data-look=poster] .plate h2.long { font-size: min(4cqh, 2.2cqw); }
+[data-look=poster] :is(.shouts > *, .card h2, #picks h2, #final h2) { text-transform: uppercase; }
+[data-look=poster] .shouts > * { color: #d3201f; }
+[data-look=poster] .life { outline: .5cqh solid #14110f; border-radius: 0; }
+[data-look=poster] .life i { background: #d3201f; } [data-look=poster] [data-side="1"] .life i { background: #14110f; }
+[data-look=poster] .cover { outline: .8cqh solid #14110f; border-radius: 0; }
+[data-look=poster] .solid, [data-look=poster] .big { --key: #ffd21f; --key-ink: #14110f; --lip: #b98a00; }
+[data-look=poster] #picks .big { --key: #14110f; --key-ink: #ffd21f; --lip: #000; }
+[data-look=poster] .bar button:not(.solid) { --key: #3a332c; --key-ink: #ffd21f; --lip: #000; }
+[data-look=poster] .shouts .big { font-size: clamp(2.4rem, min(17cqh, 9.6cqw), 12rem); }
+[data-look=poster] .card h2 { font-size: clamp(2.1rem, min(13cqh, 7.4cqw), 9rem); }
+[data-look=poster] .shouts .big.long { font-size: min(13cqh, 5.8cqw); }
+[data-look=poster] .mat img, [data-look=sleeve] .mat img { filter: grayscale(1); }
+[data-look=poster] .votes b { font-size: .86em; }
+[data-look=poster] :is(#final h2) { font-size: clamp(2rem, 4.4vw, 5rem); }
 
-/* ---- Jazz sleeve. After Reid Miles at Blue Note: one accent colour, a tinted photo cropped hard
-        and run off the edge, lowercase type doing the rest. ---- */
+/* ---- Jazz sleeve. After Reid Miles at Blue Note: blue, black and white, tinted photos, lowercase type. ---- */
 [data-look=sleeve] {
-  --a: #f4f3f1; --a-ink: #111;
-  --b: #0b5fa5; --b-ink: #f4f3f1;
-  --bar: #111; --bar-ink: #f4f3f1;
-  --display: "Gothic A1", "Franklin Gothic Medium", sans-serif;
-  --text: "Gothic A1", "Franklin Gothic Medium", sans-serif;
+  --a: #e9502b; --a-ink: #fff; --b: #0b5fa5; --b-ink: #fff; --pop: #111; --pop-ink: #fff;
+  --wall: #f1efea; --wall-ink: #111; --glow: #fff; --mat: #dcd8cf; --apron: #111; --apron-ink: #f1efea; --bar: #111; --bar-ink: #f1efea;
+  --limb: #111; --track: #cfcabf; --shade: #f1efea;
+  --display: "Gothic A1", "Franklin Gothic Medium", sans-serif; --title: "Gothic A1", "Franklin Gothic Medium", sans-serif; --text: "Gothic A1", "Franklin Gothic Medium", sans-serif;
 }
-[data-look=sleeve] { font-size: 1rem; font-weight: 500; }
-[data-look=sleeve] :is(b, strong, legend, h3, label, button) { font-weight: 900; }
-[data-look=sleeve] :is(h1, h2, .votes, .big, #final h3) { text-transform: lowercase; letter-spacing: -.055em; }
-[data-look=sleeve] h2 { line-height: .98; }
-[data-look=sleeve] #picks h2 { font-size: clamp(2.6rem, 6.4vw, 7rem); color: #0b5fa5; }
-[data-look=sleeve] #pick-list .n { font-size: 1.8em; line-height: 1; letter-spacing: -.06em; }
-[data-look=sleeve] #pick-list.many .n { font-size: 1.2em; }
-[data-look=sleeve] .big { font-size: 1.6rem; padding: .85rem 1.5rem; }
-[data-look=sleeve] :is(.cover:not(.video), .champ) img { filter: grayscale(1) contrast(1.25); }
-/* The photo is a full-height band along the outer edge, with no record: these sleeves never showed one. */
-[data-look=sleeve] { --ear: #e9502b; --cuff-a: #0b5fa5; --cuff-b: #111; }
-[data-look=sleeve] #match .disc, [data-look=sleeve].round-demo .disc { display: none; }
-[data-look=sleeve] .half:not(.won) .record:not(.has-video) { position: absolute; inset-block: 0; width: 30cqw; height: 100%; aspect-ratio: auto; }
-[data-look=sleeve] .half.pink:not(.won) .record:not(.has-video) { left: 0; }
-[data-look=sleeve] .half.green:not(.won) .record:not(.has-video) { right: 0; }
-[data-look=sleeve] .half.pink .cover { background: #0b5fa5; }
-[data-look=sleeve] .half.green .cover { background: #111; }
-[data-look=sleeve] .half.pink:not(.won) .cover:not(.video) img { mix-blend-mode: screen; }
-[data-look=sleeve] .half.pink:not(.won):not(:has(.video)) .in { padding-left: calc(30cqw + 1.6rem); }
-[data-look=sleeve] .half.green:not(.won):not(:has(.video)) .in { padding-right: calc(30cqw + 1.6rem); }
-[data-look=sleeve] .half.pink:not(.won) .in { grid-template: "num num" minmax(0, 1fr) "words tally" auto / minmax(0, 1fr) auto; }
-[data-look=sleeve] .half.green:not(.won) .in { grid-template: "num num" minmax(0, 1fr) "tally words" auto / auto minmax(0, 1fr); }
-[data-look=sleeve] .num { align-self: start; font-size: min(33cqh, 27cqw); letter-spacing: -.08em; line-height: .95; }
-[data-look=sleeve] .num small { letter-spacing: -.02em; font-size: max(.1em, .8rem); margin: 0 0 .3em; }
-[data-look=sleeve] .half.pink .num { color: #0b5fa5; }
-[data-look=sleeve] .cover .q { color: #f4f3f1; }
-[data-look=sleeve] .half h2 { font-size: min(9.5cqh, 8.4cqw); line-height: 1; -webkit-line-clamp: 3; }
-[data-look=sleeve] .half h2.long { font-size: min(7cqh, 6.4cqw); line-height: 1.16; }
-[data-look=sleeve] .half .artist { font-size: min(3.6cqh, 4.6cqw); }
-[data-look=sleeve] .votes { font-size: min(15cqh, 15cqw); line-height: .9; }
-[data-look=sleeve] .votes small { letter-spacing: -.02em; }
-[data-look=sleeve] .half.won h2 { font-size: min(18cqh, 9cqw); }
-[data-look=sleeve] .half.won h2.long { font-size: min(11cqh, 5cqw); }
-[data-look=sleeve] #clock { font-size: clamp(2.6rem, 10vh, 6.5rem); letter-spacing: -.06em; padding: .25em .3em .15em; line-height: 1; }
-[data-look=sleeve] #final h2 { font-size: clamp(2.6rem, min(8.5vw, 15vh), 10rem); }
-[data-look=sleeve] #final h2.long { font-size: clamp(2rem, min(5vw, 9vh), 6rem); }
-[data-look=sleeve] #final h3 { font-size: 1.7rem; }
-[data-look=poster] :is(.votes, #clock) { font-variant-numeric: normal; }
+[data-look=sleeve] :is(b, strong, h3, button, .artist) { font-weight: 900; }
+[data-look=sleeve] :is(h1, h2, .votes b, .call b, .clock, .big, #pick-list .n, .shouts > *) { font-weight: 900 !important; letter-spacing: -.055em; text-transform: lowercase; }
+[data-look=sleeve] .artist { font-weight: 500; }
+[data-look=sleeve] .shouts > * { color: #111; -webkit-text-stroke-width: .12em; }
+[data-look=sleeve] :is(.cover, #pick-list) img { filter: grayscale(1) contrast(1.25); }
+[data-look=sleeve] .fighter .cover img { mix-blend-mode: screen; }
+[data-look=sleeve] :is(.life, .cover, .clock, .ears, button) { border-radius: 0 !important; }
+[data-look=sleeve] .solid { --key: #f1efea; --key-ink: #111; --lip: #b5b0a4; }
+[data-look=sleeve] .bar button:not(.solid) { --key: #333; --key-ink: #f1efea; --lip: #000; }
+[data-look=sleeve] .shouts .big { font-size: clamp(3.4rem, min(29cqh, 16cqw), 19rem); }
 
-/* Upright screens use one layout for every look. */
-@media (max-aspect-ratio: 1/1) {
-  [data-look=poster] #match .half.half .in { justify-items: start; text-align: left; }
-  [data-look=poster] #match .half.green:not(.won) .in { justify-items: end; text-align: right; }
-  [data-look=poster] #match .num { position: static; }
-  [data-look=poster] #match #clock { font-size: 1.9rem; padding: .3em .35em; }
-  [data-look=poster] #match .votes { font-size: min(15cqh, 12cqw); }
-  [data-look=poster] #match .half h2 { font-size: min(10cqh, 5.5cqw); }
-  [data-look=poster] #match .half h2.long { font-size: min(7.6cqh, 4.6cqw); }
-  [data-look=poster] #match .half.won h2 { font-size: min(8cqh, 9cqw); }
-  [data-look=poster] #match .half.won h2.long { font-size: min(6cqh, 7cqw); }
-  [data-look=poster] #match .half .ears { position: static; }
-  [data-look=sleeve] #match .half:not(.won) .record:not(.has-video) { position: relative; inset: auto; height: auto; aspect-ratio: 1; }
-  [data-look=sleeve] #match .half.half .in { padding-inline: 1rem; }
-  [data-look=sleeve] #match .num { align-self: auto; }
-  [data-look=sleeve] #match #clock { font-size: 2.3rem; }
+@container (max-aspect-ratio: 1/1) {
+  [data-look=teletext] .plate h2 { font-size: 1.7rem; }
+  [data-look=teletext] .plate h2.long { font-size: 1.4rem; }
+  [data-look=poster] .plate h2 { font-size: clamp(.95rem, 3.9cqw, 2rem); }
+  [data-look=poster] .plate h2.long { font-size: .85rem; }
+}
+[data-look=sleeve] .shouts .big.long { font-size: min(23cqh, 11cqw); }
+[data-look=sleeve] #final .big { --key: #f1efea; --key-ink: #111; --lip: #b5b0a4; }
+[data-look=sleeve] #final button:not(.big) { --key: #333; --key-ink: #f1efea; --lip: #000; }
+[data-look=poster] #final button:not(.big) { --key: #3a332c; --key-ink: #ffd21f; --lip: #000; }
+[data-look=poster] .vol input { accent-color: #ffd21f; }
+
+@container (max-aspect-ratio: 1/1) {
+  [data-look=teletext] .shouts .big, [data-look=teletext] .shouts .big.long { font-size: 15cqw; }
+  [data-look=poster] .shouts .big, [data-look=poster] .shouts .big.long { font-size: 9cqw; }
+  [data-look=sleeve] .shouts .big, [data-look=sleeve] .shouts .big.long { font-size: 16cqw; }
 }

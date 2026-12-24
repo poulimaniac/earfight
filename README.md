@@ -13,7 +13,7 @@ Opening `index.html` directly also works, except that YouTube videos refuse to p
 
 1. Type your Twitch channel name and connect. Earfight only reads chat, so there is no login.
 2. Add songs: search, paste a YouTube or Deezer link or playlist, or paste song names one per line.
-3. Pick a look: Two inks, Teletext, Fight poster or Jazz sleeve.
+3. Pick a look: Main event, Teletext, Fight poster or Jazz sleeve.
 4. Press Start and capture the browser window in OBS, with its sound. Press **H** to hide the controls.
 
 Keys: **Space** next step, **B** bracket, **H** hide controls.
@@ -47,8 +47,8 @@ in the pages so browsers fetch the new one.
 Looks: `css/themes.css`. Each one is a block of CSS under `[data-look=name]`; add its name to
 `LOOKS` in `js/ui.js` to offer a new one.
 
-Fonts: Sofia Sans, Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
+Fonts: Oi and Commissioner (both by Kostas Bartsokas, from the Google Fonts repository), Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
 `plain-zero.woff2` is one glyph made from Handjet.
 
-The 3D gloves and ear are in `js/arena.js`, drawn with [three.js](https://threejs.org) (MIT licence). `lib/three.js` holds only the
-parts used here. `js/models.js` has the shapes, and `js/sfx.js` makes the sounds. Without WebGL the flat logo is shown instead.
+The boxers' 3D arms, legs and gloves are in `js/fighters.js` (the ring around them is `js/stage.js`), drawn with [three.js](https://threejs.org) (MIT licence). `lib/three.js` holds only the
+parts used here. `js/models.js` has the shapes, and `js/sfx.js` makes the sounds. Without WebGL the covers still box, just without limbs.

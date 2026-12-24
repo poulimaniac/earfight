@@ -75,7 +75,11 @@ input[type=checkbox] { accent-color: var(--pink); flex: none; translate: 0 .12em
 #pick-list.some { font-size: clamp(1rem, 2.3vh, 1.6rem); }
 #pick-list.few { font-size: clamp(1rem, 4.2vh, 2.8rem); }
 #pick-list small { font-size: .85em; }
-@media (min-width: 861px) { #pick-list.few, #pick-list.some { columns: 2; } }
+@media (min-width: 861px) { #pick-list.few, #pick-list.some { columns: 2; } #pick-list.many { columns: 4; } }
+#pick-list.many { font-size: clamp(.8rem, 2vh, 1.4rem); column-gap: 1.8em; }
+#pick-list.many li { grid-template-columns: 2em 1fr auto; padding: .1em 0; }
+#pick-list.many .n { font-size: 1.6em; }
+#pick-list.many small { display: none; }
 #pick-list li { display: grid; grid-template-columns: 2.9em 1fr auto; gap: .5em; align-items: center; break-inside: avoid; padding: .26em 0; }
 #pick-list .n { font: 900 2.5em/.9 var(--display); }
 #pick-list b, #pick-list small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -111,11 +111,11 @@ button.call[data-side="1"] { --key: var(--b); --key-deep: var(--b-deep); }
 .replay.on { --key: var(--a); --key-ink: #fff; } .replay.on[data-replay="1"] { --key: var(--b); }
 .pause { min-width: 7.2rem; justify-content: center; }
 .vol { display: flex; align-items: center; gap: .6rem; margin-left: .6rem; } .sound .mute { padding: .6rem; } .mute svg { width: 1.35em; height: 1.35em; }
-.vol input { appearance: none; width: 9rem; height: 1.6rem; background: none; cursor: pointer; margin: 0; border-radius: .3rem; }
-.vol input::-webkit-slider-runnable-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
-.vol input::-moz-range-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
-.vol input::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; margin-top: -.375rem; border-radius: 50%; background: var(--pop); }
-.vol input::-moz-range-thumb { width: 1.15rem; height: 1.15rem; border: 0; border-radius: 50%; background: var(--pop); }
+:is(.vol, .seek) input { appearance: none; width: 9rem; height: 1.6rem; background: none; cursor: pointer; margin: 0; border-radius: .3rem; }
+:is(.vol, .seek) input::-webkit-slider-runnable-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
+:is(.vol, .seek) input::-moz-range-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
+:is(.vol, .seek) input::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; margin-top: -.375rem; border-radius: 50%; background: var(--pop); }
+:is(.vol, .seek) input::-moz-range-thumb { width: 1.15rem; height: 1.15rem; border: 0; border-radius: 50%; background: var(--pop); }
 body.clean .bar { display: none !important; }
 /* More: picking a winner first, ending the game last and apart */
 #extra button { display: flex; justify-content: center; align-items: center; gap: .6em; } #extra [data-pick="0"] { --key: var(--a); --key-ink: #fff; } #extra [data-pick="1"] { --key: var(--b); --key-ink: #fff; }
@@ -206,3 +206,8 @@ dialog h2 { font-size: 2.4rem; }
   #final .cols { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* Where in the song we are. Drag it to the chorus. */
+.seek { display: inline-flex; align-items: center; gap: .6rem; margin-left: .6rem; font-weight: 600; font-variant-numeric: tabular-nums; } .seek span { min-width: 2.4em; } .seek .at { text-align: right; }
+.seek input { width: clamp(6rem, 17vw, 20rem); --at: 0%; } .seek input:disabled { opacity: .45; cursor: default; }
+@media (max-width: 1360px) { .bar .vol input { width: 5rem; } .bar .seek input { width: 7rem; } }
+@media (max-width: 1160px) { .bar .seek .of { display: none; } .bar .solid { min-width: 0; } .bar .sound { gap: .3rem; margin-left: .3rem; } .bar .seek, .bar .vol { margin-left: .2rem; } }

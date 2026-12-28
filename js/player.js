@@ -105,6 +105,7 @@
         this.end = resolve;
         this.fail = () => reject(bad());
         this.audio.onended = resolve;
+        this.full = opts.seconds ? opts.seconds * 1000 : 0;
         this.left = spot && opts.rest ? spot.left : opts.seconds ? opts.seconds * 1000 : 0;
         this.go();
       });
@@ -121,6 +122,17 @@
       this.state = 'paused'; clearTimeout(this.timer);
       if (this.left) this.left = Math.max(1, this.left - (Date.now() - this.since));
       changed();
+    }
+    length() { return (this.song.src === 'yt' ? this.yt && this.yt.getDuration && this.yt.getDuration() : this.audio.duration) || 0; }
+    /* Jump to another part. The clip then plays its full time from there. */
+    seek(at) {
+      if (!this.state) return;
+      at = Math.max(0, Math.min(at, this.length() - 1));
+      this.guessed = false;
+      if (this.song.src === 'yt') this.yt.seekTo(at, true); else this.audio.currentTime = at;
+      clearTimeout(this.timer);
+      this.left = this.full;
+      if (this.state === 'playing') this.go();
     }
     pause() {
       if (this.state !== 'playing') return;

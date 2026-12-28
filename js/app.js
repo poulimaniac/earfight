@@ -769,8 +769,40 @@
     return h('div.sound', {},
       both && [0, 1].map(i => h('button.replay', { type: 'button', 'data-replay': i, title: `Song ${i + 1}: carries on from where you left it. Press it again while it plays to start over.`, onclick: () => playSong(i) }, icon(PLAY), `Song ${i + 1}`)),
       h('button.pause', { type: 'button', title: 'Pause or resume (P)', onclick: togglePause }),
+      h('span.seek', { title: 'Drag to any part of the song' }, h('span.at', {}, '0:00'),
+        h('input', { type: 'range', min: 0, max: 30, step: 1, value: 0, disabled: true, 'aria-label': 'Part of the song',
+          oninput() { dragging = true; drawTime(+this.value); },
+          onchange() { dragging = false; jump(+this.value); this.blur(); } }), h('span.of', {}, '0:30')),
       h('span.vol', {}, h('button.mute', { type: 'button', onclick: mute }),
         h('input', { type: 'range', min: 0, max: 100, 'aria-label': 'Volume', oninput: e => setVolume(+e.target.value), onchange: e => e.target.blur() })));
+  }
+  /* The time bar follows whichever song is on */
+  let dragging = false;
+  function drawTime(at) {
+    const d = decks.find(d => d.state), long = d ? Math.floor(d.length()) : 0;
+    if (at === undefined) {
+      if (dragging && long) return;
+      dragging = false;
+      at = long ? Math.min(long, Math.floor(d.now())) : 0;
+    }
+    for (const s of $$('.seek')) {
+      const r = s.querySelector('input');
+      r.disabled = !long;
+      if (long) { r.max = long; s.querySelector('.of').textContent = clock(long); }
+      r.value = at;
+      r.style.setProperty('--at', (long ? at / long * 100 : 0) + '%');
+      r.setAttribute('aria-valuetext', clock(at));
+      s.querySelector('.at').textContent = clock(at);
+    }
+  }
+  setInterval(() => { if (screen === 'match' || screen === 'final') drawTime(); }, 250);
+  function jump(at) {
+    const side = decks.findIndex(d => d.state);
+    if (side < 0) return;
+    decks[side].seek(at);
+    // A video keeps the spot the host found for it, so it starts there in later rounds too.
+    if (screen === 'match' && /^(play|vote|overtime)/.test(phase) && song(side).src === 'yt') { song(side).at = at; store.set('game', game); }
+    drawTime(at);
   }
   let shown = '';
   function drawSound() {
@@ -778,7 +810,7 @@
     if (now === shown) return;
     shown = now;
     for (const s of $$('.sound')) {
-      const p = s.querySelector('.pause'), m = s.querySelector('.mute'), v = s.querySelector('input');
+      const p = s.querySelector('.pause'), m = s.querySelector('.mute'), v = s.querySelector('.vol input');
       p.disabled = on < 0; p.replaceChildren(icon(paused ? PLAY : PAUSE), paused ? 'Resume' : 'Pause');
       m.replaceChildren(icon(set.volume ? LOUD : MUTE)); m.setAttribute('aria-label', set.volume ? 'Mute' : 'Unmute'); m.title = (set.volume ? 'Mute' : 'Unmute') + ' (M)';
       v.value = set.volume; v.style.setProperty('--at', set.volume + '%');

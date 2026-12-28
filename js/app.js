@@ -10,7 +10,7 @@
 
   /* ---------- Saved state ---------- */
   const set = Object.assign({
-    size: 32, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
+    size: 32, format: 'bracket', clip: 20, voteTime: 25, startAt: 'auto', twistRate: 0.4,
     twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, chatSongs: true, perViewer: 1,
     channel: '', volume: 70, look: 'stage',
   }, store.get('settings'));
@@ -224,7 +224,15 @@
   const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, extra ? `${extra} · ` : '', s.artist));
   const hearBtn = s => s.src === 'dz' ? h('button', { type: 'button', 'aria-label': `Listen to ${s.title}`, onclick() { listen(this, s); } }, 'Listen') : h('span', {});
 
-  const songRow = s => h('li.song', {}, thumb(s), songText(s, s.by && `from ${s.by.name}`), hearBtn(s),
+  /* Videos can start wherever the host likes. Empty means Earfight guesses the chorus. */
+  const clock = n => n == null ? '' : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+  const startBox = s => h('label.start', {}, 'Start at', h('input', { value: clock(s.at), placeholder: set.startAt === 'auto' ? 'Auto' : clock(set.startAt), inputmode: 'numeric', maxlength: 7, 'aria-label': `Start ${s.title} at, for example 1:05`, onchange() {
+    const at = Sources.seconds(this.value);
+    if (at == null) delete s.at; else s.at = at;
+    store.set('songs', songs);
+    drawLineup();
+  } }));
+  const songRow = s => h('li.song', {}, thumb(s), songText(s, s.by && `from ${s.by.name}`), s.src === 'yt' ? startBox(s) : hearBtn(s),
     h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() {
       stopListening();
       const at = $('#lineup').scrollTop;
@@ -491,10 +499,10 @@
     for (const el of $$('.opts')) {
       const key = el.dataset.key;
       el.replaceChildren(...el.dataset.opts.split(',').map(o => {
-        const [raw, label] = o.split(':');
+        const [raw, ...rest] = o.split(':'), label = rest.join(':');
         const val = isNaN(raw) ? raw : +raw;
         const input = h('input', { type: 'radio', name: key + (el.dataset.group || ''), 'data-of': key, value: raw, onchange() {
-          set[key] = val; saveSettings(); drawTwists();
+          set[key] = val; saveSettings(); drawTwists(); Player.startAt = set.startAt;
           for (const x of $$(`input[data-of=${key}]`)) x.checked = x.value === raw; // the lobby has some of the same choices
           drawPresets(); drawLineup(); } });
         input.checked = set[key] === val;
@@ -607,7 +615,6 @@
   const clip = () => ({
     seconds: game.match.twist === 'flash' ? 5 : set.clip,
     rate: { fast: 1.35, slow: 0.78 }[game.match.twist] || 1,
-    from: 40, // videos only: skip the intro
   });
   let skip = () => {}, turn = 0, loading = [];
   /* Skipping works at any moment: while the song loads, plays, or turned out to be broken. */
@@ -629,9 +636,9 @@
     stage.fighter(side).classList.remove('playing');
     if (phase !== 'result') world.dance(-1);
   }
-  async function playBoth(my, loads, from = 0) {
+  async function playBoth(my, loads, from = 0, again = false) {
     for (const side of [0, 1].slice(from)) {
-      await playSide(side, my, loads[side]);
+      await playSide(side, my, loads[side], { ...clip(), resume: !(again && side === from), rest: true });
       if (my !== step) return;
       if (side === 0) setPhase('play2');
     }
@@ -684,7 +691,7 @@
       if (my !== step) return;
     }
     stage.fighter(side).classList.add('playing');
-    decks[side].play({ rate: 1, seconds: 0, from: 40 }).catch(() => {});
+    decks[side].play({ rate: 1, seconds: 0 }).catch(() => {});
     if (my === step) dirty = true;
   }
 
@@ -730,18 +737,21 @@
     PAUSE = 'M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z',
     LOUD = 'M160,32.25V223.69a8.29,8.29,0,0,1-3.91,7.18,8,8,0,0,1-9-.56l-65.57-51A4,4,0,0,1,80,176.16V79.84a4,4,0,0,1,1.55-3.15l65.57-51a8,8,0,0,1,10,.16A8.27,8.27,0,0,1,160,32.25ZM60,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H60a4,4,0,0,0,4-4V84A4,4,0,0,0,60,80Zm126.77,20.84a8,8,0,0,0-.72,11.3,24,24,0,0,1,0,31.72,8,8,0,1,0,12,10.58,40,40,0,0,0,0-52.88A8,8,0,0,0,186.74,100.84Zm40.89-26.17a8,8,0,1,0-11.92,10.66,64,64,0,0,1,0,85.34,8,8,0,1,0,11.92,10.66,80,80,0,0,0,0-106.66Z',
     MUTE = 'M245.66,146.34a8,8,0,0,1-11.32,11.32L216,139.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L204.69,128l-18.35-18.34a8,8,0,0,1,11.32-11.32L216,116.69l18.34-18.35a8,8,0,0,1,11.32,11.32L227.31,128ZM60,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H60a4,4,0,0,0,4-4V84A4,4,0,0,0,60,80Zm97.15-54.15a8,8,0,0,0-10-.16l-65.57,51A4,4,0,0,0,80,79.84v96.32a4,4,0,0,0,1.55,3.15l65.57,51a8,8,0,0,0,9,.56,8.29,8.29,0,0,0,3.91-7.18V32.25A8.27,8.27,0,0,0,157.12,25.85Z';
-  /* Plays a song from its start, whatever is on. While the songs are being introduced the round goes on from there. */
+  /* Switching songs carries on from where each one was left, so they can be compared. Pressing the one that's playing starts it over.
+     While the songs are being introduced the round goes on from there. */
   function playSong(side) {
     if (screen !== 'match' || phase === 'ko') return;
     note = ''; dirty = true;
+    const again = decks[side].state === 'playing';
+    if (decks[side].state === 'paused') return decks[side].resume();
     if (phase === 'play1' || phase === 'play2') {
       const my = ++step;
       setPhase('play' + (side + 1));
-      return playBoth(my, loading, side);
+      return playBoth(my, loading, side, again);
     }
-    const d = decks[side], gone = song(side).src === 'yt' && !(d.yt && d.yt.getIframe && d.yt.getIframe().isConnected); // a redraw drops the players
-    playSide(side, step, gone ? d.load(song(side), stage.fighter(side).querySelector('.cover')).catch(() => {}) : null,
-      phase === 'result' ? { rate: 1, seconds: 0, from: 40 } : clip());
+    const d = decks[side], spot = d.spot, gone = song(side).src === 'yt' && !(d.yt && d.yt.getIframe && d.yt.getIframe().isConnected); // a redraw drops the players
+    playSide(side, step, gone ? d.load(song(side), stage.fighter(side).querySelector('.cover')).then(() => { d.spot = spot; }).catch(() => {}) : null,
+      { ...(phase === 'result' ? { rate: 1, seconds: 0 } : clip()), resume: !again });
   }
   function togglePause() {
     const d = decks.find(d => d.state);
@@ -757,7 +767,7 @@
   /* The same controls sit in the bar and on the final screen; only the bar has the two songs. */
   function soundControls(both) {
     return h('div.sound', {},
-      both && [0, 1].map(i => h('button.replay', { type: 'button', 'data-replay': i, title: `Play song ${i + 1} from the start`, onclick: () => playSong(i) }, icon(PLAY), `Song ${i + 1}`)),
+      both && [0, 1].map(i => h('button.replay', { type: 'button', 'data-replay': i, title: `Song ${i + 1}: carries on from where you left it. Press it again while it plays to start over.`, onclick: () => playSong(i) }, icon(PLAY), `Song ${i + 1}`)),
       h('button.pause', { type: 'button', title: 'Pause or resume (P)', onclick: togglePause }),
       h('span.vol', {}, h('button.mute', { type: 'button', onclick: mute }),
         h('input', { type: 'range', min: 0, max: 100, 'aria-label': 'Volume', oninput: e => setVolume(+e.target.value), onchange: e => e.target.blur() })));
@@ -785,7 +795,7 @@
     decks[side].load(song(side), stage.fighter(side).querySelector('.cover')).then(() => reveal(side), () => reveal(side));
   };
   $('#go').after(soundControls(true));
-  Sfx.enabled = set.sounds;
+  Sfx.enabled = set.sounds; Player.startAt = set.startAt;
   setVolume(set.volume);
   const toggleBar = () => { document.body.classList.toggle('clean'); document.body.classList.remove('moving'); };
   // With the bar hidden, moving the mouse shows a button that brings it back

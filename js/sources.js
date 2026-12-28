@@ -135,10 +135,19 @@
     }
   }
 
+  /* "75", "75s", "1m15s" and "1:15" are all 75. Anything else is null. */
+  function seconds(text) {
+    const t = text.trim();
+    let m;
+    if ((m = /^(?:(\d+):)?(\d+):(\d{1,2})$/.exec(t))) return (m[1] || 0) * 3600 + m[2] * 60 + +m[3];
+    if (t && (m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t))) return (m[1] || 0) * 3600 + (m[2] || 0) * 60 + +(m[3] || 0);
+    return null;
+  }
+
   function readLink(text) {
     // The line song.html writes: a title for people, a number for us. Twitch can't mistake it for a link.
-    const code = /#(dz|yt)([\w-]+)$/.exec(text.trim());
-    if (code) return { kind: code[1] === 'dz' ? 'dztrack' : 'yt', id: code[2] };
+    const code = /#(dz|yt)([\w-]+)(?:@(\d+))?$/.exec(text.trim());
+    if (code) return { kind: code[1] === 'dz' ? 'dztrack' : 'yt', id: code[2], ...(code[3] && { at: +code[3] }) };
     let u;
     try { u = new URL(/^https?:/i.test(text) ? text : 'https://' + text); } catch (e) { return null; }
     const host = u.hostname.replace(/^(www|m|music)\./, '');
@@ -147,7 +156,8 @@
       const v = host === 'youtu.be' ? u.pathname.slice(1)
         : u.searchParams.get('v') || (/^\/(?:shorts|live|embed)\/([\w-]{11})/.exec(u.pathname) || [])[1];
       const list = u.searchParams.get('list');
-      if (v && ID.test(v)) return { kind: 'yt', id: v };
+      const at = seconds(u.searchParams.get('t') || u.searchParams.get('start') || '');
+      if (v && ID.test(v)) return { kind: 'yt', id: v, ...(at && { at }) };
       if (list && /^[\w-]+$/.test(list)) return { kind: 'ytlist', id: list };
       return { kind: 'bad', why: 'That YouTube link is not a video or a playlist.' };
     }
@@ -170,13 +180,13 @@
   }
 
   const openLink = l => ({
-    yt: async id => [await youtubeVideo(id)],
+    yt: async (id, at) => [{ ...await youtubeVideo(id), ...(at && { at }) }],
     dztrack: async id => [await deezerTrack(id)], apple: async id => [await appleSong(id)],
     spotify: async id => searchSongs(await spotifyTitle(id), 1),
     dzplaylist: deezerPlaylist, dzalbum: deezerAlbum, dzartist: deezerArtist,
-  })[l.kind](l.id);
+  })[l.kind](l.id, l.at);
 
   root.Sources = { searchSongs, searchPlaylists, deezerPlaylist, deezerTrack, freshPreview, youtubeVideo,
-                   youtubeApi, youtubePlaylistIds, readLink, openLink, spotifyTitle,
+                   youtubeApi, youtubePlaylistIds, readLink, openLink, seconds, spotifyTitle,
                    key: s => s.src + s.id };
 })(window);

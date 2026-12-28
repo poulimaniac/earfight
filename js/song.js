@@ -9,7 +9,7 @@
 
   function choose(s) {
     stopListening();
-    $('#line').textContent = `!song ${s.title.slice(0, 80)} #${s.src}${s.id}`;
+    $('#line').textContent = `!song ${s.title.slice(0, 80)} #${s.src}${s.id}${s.at ? '@' + s.at : ''}`;
     $('#picked').textContent = s.title;
     $('#copy').textContent = 'Copy';
     $('#done').hidden = false;

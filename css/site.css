@@ -220,3 +220,7 @@ blockquote { margin: 0; background: var(--raise); border-radius: .8rem; padding:
 /* The lobby bar stays on one line. What doesn't fit is also on the Songs step. */
 @media (max-width: 1420px) { #lobby-bar .size + .size { display: none; } }
 @media (max-width: 1240px) { #lobby-bar .size { display: none; } }
+
+/* Where a video starts, in the lineup */
+.start { display: flex; align-items: center; gap: .5rem; font-size: .95rem; margin: 0; font-weight: 500; } .start input { width: 4.2rem; padding: .3rem .5rem; text-align: center; font-size: .95rem; }
+@media (min-width: 40rem) { #fine fieldset .opts + .hint { grid-column: 2; margin: .1rem 0 0; } }

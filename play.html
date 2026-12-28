@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set up a game: Earfight</title>
-<script src="js/lock.js?v=14"></script>
+<script src="js/lock.js?v=15"></script>
 <meta name="description" content="Set up a song tournament for your Twitch chat.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b0d13">
 <meta property="og:title" content="Set up a game: Earfight">
 <meta property="og:description" content="Set up a song tournament for your Twitch chat.">
-<link rel="icon" href="img/icon.svg?v=14" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icon-180.png?v=14">
+<link rel="icon" href="img/icon.svg?v=15" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png?v=15">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=14">
-<link rel="stylesheet" href="css/style.css?v=14">
-<link rel="stylesheet" href="css/site.css?v=14">
+<link rel="stylesheet" href="css/fonts.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/site.css?v=15">
 </head>
 <body data-screen="setup">
 <header class="site-nav">
@@ -114,6 +114,8 @@
       <form id="rules" class="rules">
         <fieldset><legend>Format</legend><div class="opts" data-key="format" data-opts="bracket:Knockout,king:Winner stays on"></div></fieldset>
         <fieldset><legend>Play each song for</legend><div class="opts" data-key="clip" data-opts="10:10 s,20:20 s,30:30 s,0:Until I stop it"></div></fieldset>
+        <fieldset><legend>Start videos at</legend><div class="opts" data-key="startAt" data-opts="auto:Auto,0:0:00,30:0:30,45:0:45,60:1:00,90:1:30"></div>
+          <p class="hint">Auto starts near the first chorus. Any YouTube song can have its own start in the lineup.</p></fieldset>
         <fieldset><legend>Then vote for</legend><div class="opts" data-key="voteTime" data-opts="15:15 s,25:25 s,45:45 s,0:Until I stop it"></div></fieldset>
         <fieldset><legend>Twists</legend><div><div class="opts" data-key="twistRate" data-opts="0:None,0.4:Some rounds,1:Every round"></div><div id="twists"></div></div></fieldset>
         <fieldset><legend>Special powers</legend><div id="powers"></div></fieldset>
@@ -169,16 +171,16 @@
 
 <button type="button" id="peek">Show the controls <kbd>H</kbd></button>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=14"></script>
-<script src="js/game.js?v=14"></script>
-<script src="js/chat.js?v=14"></script>
-<script src="js/sources.js?v=14"></script>
-<script src="js/player.js?v=14"></script>
-<script src="js/lineups.js?v=14"></script>
-<script src="lib/three.js?v=14"></script>
-<script src="js/world.js?v=14"></script>
-<script src="js/stage.js?v=14"></script>
-<script src="js/sfx.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/ui.js?v=15"></script>
+<script src="js/game.js?v=15"></script>
+<script src="js/chat.js?v=15"></script>
+<script src="js/sources.js?v=15"></script>
+<script src="js/player.js?v=15"></script>
+<script src="js/lineups.js?v=15"></script>
+<script src="lib/three.js?v=15"></script>
+<script src="js/world.js?v=15"></script>
+<script src="js/stage.js?v=15"></script>
+<script src="js/sfx.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

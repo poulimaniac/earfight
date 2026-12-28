@@ -12,10 +12,12 @@
   const set = Object.assign({
     size: 32, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
     twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, chatSongs: true, perViewer: 1,
-    channel: '', volume: 70, look: 'city',
+    channel: '', volume: 70, look: 'stage',
   }, store.get('settings'));
   // Browsers that saved the old default of 16 move to 32 once. Picking 16 again after that sticks.
   if (!set.v) { if (set.size === 16) set.size = 32; set.v = 2; }
+  // The same for the place: City was only the first default.
+  if (set.v < 3) { if (set.look === 'city') set.look = 'stage'; set.v = 3; }
   let songs = store.get('songs') || [];
   const saveSettings = () => store.set('settings', set);
 
@@ -157,10 +159,12 @@
     // On a phone the lineup is a long way down, so offer a shortcut.
     if (step_ === 2 && songs.length) $('#start-note').append(' ', h('button.link.jump', { type: 'button', onclick() { $('.lineup-box').scrollIntoView(); } }, 'See it'));
     $('#start').disabled = songs.length < 2 || over > 0;
+    $('#empty').hidden = step_ !== 2 || !songs.length && $('#undo').hidden;
+    $('#empty').textContent = songs.length ? 'Remove all' : 'Undo';
   }
 
   /* ---------- Look ---------- */
-  if (!LOOKS[set.look]) set.look = 'city';
+  if (!LOOKS[set.look]) set.look = 'stage';
   function applyLook() { world.place(set.look); }
   applyLook();
 
@@ -214,7 +218,7 @@
     const grew = songs.length - list.querySelectorAll('.song').length === 1;
     list.replaceChildren(...songs.map((s, i) => h('li.song', {}, thumb(s),
       songText(s, s.by && `from ${s.by.name}`), hearBtn(s),
-      h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() { stopListening(); songs.splice(i, 1); drawLineup(); } }, 'Remove'))));
+      h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() { stopListening(); const at = list.scrollTop; replaceSongs(songs.filter(x => x !== s)); list.scrollTop = at; say(`Removed ${s.title}. Undo brings it back.`); } }, 'Remove'))));
     if (!songs.length) list.append(h('li.empty', {}, 'Empty so far.'));
     if (grew) list.scrollTop = list.scrollHeight;
     $('.lineup-tools').hidden = !songs.length && $('#undo').hidden;
@@ -233,6 +237,8 @@
     drawLineup();
   }
   $('#undo').onclick = () => { songs = before || songs; before = null; $('#undo').hidden = true; drawLineup(); say('Your old lineup is back.'); };
+  // The same two buttons in the bar at the bottom, which is always in sight
+  $('#empty').onclick = () => $(songs.length ? '#clear' : '#undo').click();
   $('#clear').onclick = () => { replaceSongs([]); say('Cleared. Press Undo if you didn\'t mean to.'); };
   $('#save-form').onsubmit = e => {
     e.preventDefault();
@@ -541,7 +547,7 @@
   const canRematch = () => set.rematch && !game.rematchUsed;
   const song = side => game.songs[side ? game.match.b : game.match.a];
 
-  function setPhase(p) { phase = $('#match').dataset.phase = p; dirty = true; extras(p === 'stuck'); } // no votes: the host has to pick
+  function setPhase(p) { phase = $('#match').dataset.phase = p; dirty = true; extras(p === 'stuck'); drawSound(); } // no votes: the host has to pick
 
   function dress(side) {
     const s = song(side), hide = game.match.twist === 'blind' && phase !== 'result', video = s.src === 'yt' && !hide;
@@ -566,10 +572,10 @@
     ballot.clear(); wantRematch = new Set();
     won = null; overtimeDone = coin = false; note = ''; deadline = 0;
     setPhase('play1');
-    const loads = [0, 1].map(side => decks[side].load(song(side), dress(side)).catch(e => { note = e.message; dirty = true; }));
+    loading = [0, 1].map(side => decks[side].load(song(side), dress(side)).catch(e => { note = e.message; dirty = true; }));
     world.nervous(false); world.enter();
     announce();
-    playBoth(my, loads);
+    playBoth(my, loading);
   }
 
   const clip = () => ({
@@ -577,22 +583,28 @@
     rate: { fast: 1.35, slow: 0.78 }[game.match.twist] || 1,
     from: 40, // videos only: skip the intro
   });
-  let skip = () => {};
+  let skip = () => {}, turn = 0, loading = [];
   /* Skipping works at any moment: while the song loads, plays, or turned out to be broken. */
-  async function playSide(side, my, ready) {
+  async function playSide(side, my, ready, opts = clip()) {
     let over = false;
+    const me = ++turn;
+    decks.forEach(d => d.stop());
+    for (const i of [0, 1]) stage.fighter(i).classList.remove('playing');
     const skipped = new Promise(r => { skip = () => { over = true; decks[side].stop(); r(); }; });
     await Promise.race([skipped, (async () => {
       await ready;
-      if (over || my !== step) return;
-      stage.fighter(side).classList.add('playing'); world.dance(side);
-      try { await decks[side].play(clip()); }
+      if (over || my !== step || me !== turn) return;
+      stage.fighter(side).classList.add('playing');
+      if (phase !== 'result') world.dance(side);
+      try { await decks[side].play(opts); }
       catch (e) { if (my === step && !over) { note = e.message; dirty = true; await sleep(2500); } }
     })()]);
-    stage.fighter(side).classList.remove('playing'); world.dance(-1);
+    if (me !== turn) return; // another song took over
+    stage.fighter(side).classList.remove('playing');
+    if (phase !== 'result') world.dance(-1);
   }
-  async function playBoth(my, loads) {
-    for (const side of [0, 1]) {
+  async function playBoth(my, loads, from = 0) {
+    for (const side of [0, 1].slice(from)) {
       await playSide(side, my, loads[side]);
       if (my !== step) return;
       if (side === 0) setPhase('play2');
@@ -684,11 +696,56 @@
     dirty = true;
   };
   $$('[data-pick]').forEach(b => { b.onclick = () => reveal(+b.dataset.pick); });
-  $$('[data-replay]').forEach(b => { b.onclick = () => {
-    const side = +b.dataset.replay;
-    decks[1 - side].stop();
-    playSide(side, step);
-  }; });
+
+  /* ---------- Sound ---------- */
+  const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<path d="${d}"/>`; return s; };
+  const PLAY = 'M7 4v16l13-8z', PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z', SPEAKER = 'M3 9v6h4l6 5V4L7 9z', LOUD = SPEAKER + 'M15.5 7.5v9a5 5 0 0 0 0-9zM15 3v2.2a7 7 0 0 1 0 13.6V21a9.2 9.2 0 0 0 0-18z', MUTE = SPEAKER + 'M15 9.4 16.4 8l2.6 2.6L21.6 8 23 9.4 20.4 12l2.6 2.6-1.4 1.4-2.6-2.6-2.6 2.6-1.4-1.4 2.6-2.6z';
+  /* Plays a song from its start, whatever is on. While the songs are being introduced the round goes on from there. */
+  function playSong(side) {
+    if (screen !== 'match' || phase === 'ko') return;
+    note = ''; dirty = true;
+    if (phase === 'play1' || phase === 'play2') {
+      const my = ++step;
+      setPhase('play' + (side + 1));
+      return playBoth(my, loading, side);
+    }
+    const d = decks[side], gone = song(side).src === 'yt' && !(d.yt && d.yt.getIframe && d.yt.getIframe().isConnected); // a redraw drops the players
+    playSide(side, step, gone ? d.load(song(side), stage.fighter(side).querySelector('.cover')).catch(() => {}) : null,
+      phase === 'result' ? { rate: 1, seconds: 0, from: 40 } : clip());
+  }
+  function togglePause() {
+    const d = decks.find(d => d.state);
+    if (d) d.state === 'paused' ? d.resume() : d.pause();
+  }
+  function setVolume(v) {
+    set.volume = v; saveSettings();
+    Player.setVolume(v / 100); Sfx.volume(v / 100);
+    drawSound();
+  }
+  let loudness = set.volume || 70; // what unmuting goes back to
+  const mute = () => { if (set.volume) { loudness = set.volume; setVolume(0); } else setVolume(loudness); };
+  /* The same controls sit in the bar and on the final screen; only the bar has the two songs. */
+  function soundControls(both) {
+    return h('div.sound', {},
+      both && [0, 1].map(i => h('button.replay', { type: 'button', 'data-replay': i, title: `Play song ${i + 1} from the start`, onclick: () => playSong(i) }, icon(PLAY), `Song ${i + 1}`)),
+      h('button.pause', { type: 'button', title: 'Pause or resume (P)', onclick: togglePause }),
+      h('span.vol', {}, h('button.mute', { type: 'button', onclick: mute }),
+        h('input', { type: 'range', min: 0, max: 100, 'aria-label': 'Volume', oninput: e => setVolume(+e.target.value), onchange: e => e.target.blur() })));
+  }
+  let shown = '';
+  function drawSound() {
+    const on = decks.findIndex(d => d.state), paused = on >= 0 && decks[on].state === 'paused', now = [on, paused, set.volume, phase, screen].join();
+    if (now === shown) return;
+    shown = now;
+    for (const s of $$('.sound')) {
+      const p = s.querySelector('.pause'), m = s.querySelector('.mute'), v = s.querySelector('input');
+      p.disabled = on < 0; p.replaceChildren(icon(paused ? PLAY : PAUSE), paused ? 'Resume' : 'Pause');
+      m.replaceChildren(icon(set.volume ? LOUD : MUTE)); m.setAttribute('aria-label', set.volume ? 'Mute' : 'Unmute'); m.title = (set.volume ? 'Mute' : 'Unmute') + ' (M)';
+      v.value = set.volume; v.style.setProperty('--at', set.volume + '%');
+      s.querySelectorAll('.replay').forEach((b, i) => { b.disabled = phase === 'ko'; b.classList.toggle('on', i === on); });
+    }
+  }
+  Player.onchange = drawSound;
   $('#veto').onclick = () => {
     if (game.vetoUsed) return;
     game.vetoUsed = true;
@@ -697,10 +754,9 @@
     // A redraw drops the video players, so load the new winner again.
     decks[side].load(song(side), stage.fighter(side).querySelector('.cover')).then(() => reveal(side), () => reveal(side));
   };
-  $('#volume').value = set.volume;
-  Player.setVolume(set.volume / 100);
-  Sfx.volume(set.volume / 100); Sfx.enabled = set.sounds;
-  $('#volume').oninput = e => { set.volume = +e.target.value; Sfx.volume(set.volume / 100); Player.setVolume(set.volume / 100); saveSettings(); };
+  $('#go').after(soundControls(true));
+  Sfx.enabled = set.sounds;
+  setVolume(set.volume);
   const toggleBar = () => document.body.classList.toggle('clean');
   $('#hide-bar').onclick = toggleBar;
   /* Everything the host rarely needs waits behind one button. */
@@ -817,7 +873,8 @@
       h('footer', {},
         h('button.big', { type: 'button', onclick: toSetup }, 'New game'), copy,
         h('a', { href: 'games.html' }, 'My games'),
-        h('a', { href: link, target: '_blank', rel: 'noopener' }, `Hear it in full on ${s.src === 'yt' ? 'YouTube' : 'Deezer'}`))));
+        h('a', { href: link, target: '_blank', rel: 'noopener' }, `Hear it in full on ${s.src === 'yt' ? 'YouTube' : 'Deezer'}`)),
+      s.src === 'dz' && soundControls()));
     step++; setPhase('');
     show('final');
     const solo = Stage.build(ring, { solo: true });
@@ -830,14 +887,17 @@
 
   /* ---------- Keys ---------- */
   addEventListener('keydown', e => {
-    if (screen === 'setup' || screen === 'final' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (screen === 'setup' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.code === 'KeyP') return togglePause();
+    if (e.code === 'KeyM') return mute();
+    if (screen === 'final') return;
     if (e.code === 'KeyB' && screen === 'match') return toggleBracket();
     if ($('#bracket').open) return;
     if (e.code === 'KeyH' && screen === 'match') toggleBar();
     else if (e.code === 'Space' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); next(); }
   });
   // Without this, Space would press the last clicked button instead of moving on.
-  $('.bar').addEventListener('click', e => { if (e.detail && e.target.tagName === 'BUTTON') e.target.blur(); });
+  $('.bar').addEventListener('click', e => { const b = e.target.closest('button'); if (e.detail && b) b.blur(); });
 
   /* ---------- Start up ---------- */
   show('setup');

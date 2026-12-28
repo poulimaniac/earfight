@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set up a game: Earfight</title>
+<script src="js/lock.js?v=12"></script>
 <meta name="description" content="Set up a song tournament for your Twitch chat.">
+<meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b0d13">
 <meta property="og:title" content="Set up a game: Earfight">
 <meta property="og:description" content="Set up a song tournament for your Twitch chat.">
-<link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon.svg?v=12" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png?v=12">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=11">
-<link rel="stylesheet" href="css/style.css?v=11">
-<link rel="stylesheet" href="css/site.css?v=11">
+<link rel="stylesheet" href="css/fonts.css?v=12">
+<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="stylesheet" href="css/site.css?v=12">
 </head>
 <body data-screen="setup">
 <header class="site-nav">
@@ -80,7 +82,6 @@
           <p id="add-status" class="hint" role="status">Links from YouTube, Spotify, Apple Music or Deezer. YouTube and Deezer playlists work too.</p>
         </form>
         <div id="results"></div>
-        <div id="crate"><h2>Or fill it from a ready-made lineup</h2><div id="tiles" class="tiles small"></div></div>
       </div>
       <div class="lineup-box">
         <div class="head"><h2>Lineup <span id="lineup-count"></span></h2><fieldset class="size"><legend>Songs</legend><div class="opts" data-key="size" data-opts="8,16,32,64"></div></fieldset></div>
@@ -88,10 +89,11 @@
         <div class="lineup-tools">
           <form id="save-form"><label class="sr" for="save-name">Name for this lineup</label><input id="save-name" maxlength="60" placeholder="Name it to keep it" autocomplete="off"><button class="btn plain" id="save">Save</button></form>
           <button type="button" id="share" class="link">Copy a link to it</button>
-          <button type="button" id="clear" class="link">Clear</button>
+          <button type="button" id="clear" class="link">Remove all</button>
           <button type="button" id="undo" class="link" hidden>Undo</button>
         </div>
       </div>
+      <div id="crate"><h2>Or fill it from a ready-made lineup</h2><div id="tiles" class="tiles small"></div></div>
     </div>
   </section>
 
@@ -115,6 +117,7 @@
 
   <div class="dock">
     <button type="button" class="btn plain" id="back">Back</button>
+    <button type="button" class="btn plain" id="empty" hidden>Remove all</button>
     <p id="start-note" role="status"></p>
     <button type="button" class="btn" id="next">Next</button>
     <button type="button" class="btn" id="start">Start the game</button>
@@ -139,14 +142,12 @@
     <button type="button" id="go" class="solid"></button>
     <button type="button" id="options" aria-expanded="false" aria-controls="extra">More</button>
     <div id="extra" hidden>
-      <span class="group in-vote"><button type="button" data-replay="0">Play song 1</button><button type="button" data-replay="1">Play song 2</button></span>
       <span class="group in-vote"><button type="button" data-pick="0">1 wins</button><button type="button" data-pick="1">2 wins</button></span>
       <button type="button" id="more" class="in-vote">15 more seconds</button>
       <button type="button" id="veto" class="in-result">Overrule chat</button>
       <button type="button" id="show-bracket">Bracket</button>
       <button type="button" id="hide-bar">Hide controls (H)</button>
       <button type="button" id="quit">Quit</button>
-      <label class="vol">Volume <input id="volume" type="range" min="0" max="100"></label>
     </div>
   </nav>
 </main>
@@ -157,16 +158,16 @@
 </div>
 
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=11"></script>
-<script src="js/game.js?v=11"></script>
-<script src="js/chat.js?v=11"></script>
-<script src="js/sources.js?v=11"></script>
-<script src="js/player.js?v=11"></script>
-<script src="js/lineups.js?v=11"></script>
-<script src="lib/three.js?v=11"></script>
-<script src="js/world.js?v=11"></script>
-<script src="js/stage.js?v=11"></script>
-<script src="js/sfx.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/ui.js?v=12"></script>
+<script src="js/game.js?v=12"></script>
+<script src="js/chat.js?v=12"></script>
+<script src="js/sources.js?v=12"></script>
+<script src="js/player.js?v=12"></script>
+<script src="js/lineups.js?v=12"></script>
+<script src="lib/three.js?v=12"></script>
+<script src="js/world.js?v=12"></script>
+<script src="js/stage.js?v=12"></script>
+<script src="js/sfx.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>

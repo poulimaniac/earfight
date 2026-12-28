@@ -17,8 +17,9 @@
 
   const RED = '#ff5a1f', BLUE = '#2f6bff', GOLD = '#ffb84a', PALE = '#f4f1ea', BLACK = '#0b0d13', STEEL = '#a3abbd';
 
-  /* The places. Photographs from Poly Haven (CC0): bg is what the camera sees, env is what the steel and the floor reflect. */
+  /* The places. Stage is the streamer's own picture, the rest are photographs from Poly Haven (CC0): bg is what the camera sees, env is what the steel and the floor reflect. */
   const PLACES = {
+    stage: { name: 'Stage', gravity: 15, lo: -1.5, hi: 40, span: 100, dim: 1.25, mirror: 1.5, haze: '#0a0c14', floor: '#07080c', warm: '#ffe8cf', rigged: true }, // has its own trusses
     city: { name: 'City', gravity: 15, lo: -4, hi: 46, dim: .74, haze: '#241f4a', floor: '#07070f', warm: '#ffe2c0' },
     arena: { name: 'Arena', gravity: 15, lo: -12, hi: 50, dim: .55, mirror: .45, haze: '#2a1530', floor: '#08060b', warm: '#fff0dc' },
     desert: { name: 'Desert', gravity: 15, lo: -6, hi: 46, dim: 1.15, haze: '#1c1a2a', floor: '#080808', warm: '#e6ecff' },
@@ -134,13 +135,14 @@
     const dry = add(new T.PlaneGeometry(420, 260), new T.MeshStandardMaterial({ color: '#0a0b10', roughness: 1, envMapIntensity: .05 }), scene, false); dry.rotation.x = -Math.PI / 2; dry.position.z = -90; dry.visible = false; // for slow machines
 
     /* ---------- The rig: trusses, speakers, the tower with the clock ---------- */
+    let trusses, feet;
     const rig = new T.Group(), ground = new T.Group(); scene.add(rig, ground);
     { const l = [], f = [], TOP = 10.2, Z = -4.4;
       l.push(...truss([-9.2, -5, Z], [-9.2, TOP + .3, Z]), ...truss([9.2, -5, Z], [9.2, TOP + .3, Z]), ...truss([-9.5, TOP, Z], [9.5, TOP, Z]));
       for (const s of [-1, 1]) { f.push(paint(box(1.3, .16, 1.3, .04), STEEL, at(s * 9.2, .08, Z)));
         for (let i = 0; i < 7; i++) l.push(paint(box(1.15, .42, .6, .04), '#2b303c', at(s * 7.55, 8.9 - i * .44 + .012 * i * i, Z + .012 * i * i, -.05 * i))); // hanging speakers
         for (let i = 0; i < 2; i++) f.push(paint(box(1.7, 1.05, 1, .05), '#2b303c', at(s * 7.1, .53 + i * 1.07, -4.6))); }
-      add(melt(l), painted, rig); add(melt(f), painted, ground); }
+      trusses = add(melt(l), painted, rig); feet = add(melt(f), painted, ground); }
     const saw = new T.Group(); scene.add(saw);
     const tower = box(1.25, 5.2, .55, .08), CLOCK = { y: 5.65, z: -.33 };
     add(tower, dark, saw).position.set(0, 2.6, -.85);
@@ -355,7 +357,10 @@
         const x = RING.x - (side ? d * tan * a * .55 : 0), y = RING.y - (side ? 0 : d * tan * (mode === 'lobby' ? .42 : .3)); // the wheel sits beside, or above, the panel
         return { x, y: y - .3, z: RING.z + d, tx: x, ty: y + .1, tz: RING.z };
       }
-      if (mode === 'final') { const d = fit(9.4, 8.2); return { x: Math.sin(clockT * .22) * 1.6, y: 3.7, z: d + 1, tx: 0, ty: 3.7, tz: 0 }; }
+      if (mode === 'final') {
+        const side = innerWidth > 860, d = fit(side ? 17 : 9.4, 8.2), x = side ? d * tan * a * .42 : 0; // on a wide window the words stand beside the winner
+        return { x: x + Math.sin(clockT * .22) * 1.6, y: 3.7, z: d + 1, tx: x, ty: 3.7, tz: 0 };
+      }
       const wide = narrow ? 9.1 : 13.4, high = mode === 'demo' ? (narrow ? 14.5 : 11.9) : narrow ? 12.5 : 10.3, d = fit(wide, high);
       const mid = mode === 'demo' ? (narrow ? 5.4 : 5.15) : narrow ? 4.2 : 3.75; // the front page keeps room for its headline
       let s = { x: 0, y: mid + .6, z: d + 1.2, tx: 0, ty: mid, tz: 0 };
@@ -387,8 +392,8 @@
     }
     const photos = {};
     function dressPlace() {
-      const X = PLACES[place], a = (90 - X.hi) / 180 * Math.PI, b = (X.hi - X.lo) / 180 * Math.PI, name = place;
-      view.geometry.dispose(); view.geometry = new T.SphereGeometry(300, 64, 24, Math.PI * 1.5 - 65 / 180 * Math.PI, 130 / 180 * Math.PI, a, b); view.geometry.scale(-1, 1, 1);
+      const X = PLACES[place], a = (90 - X.hi) / 180 * Math.PI, b = (X.hi - X.lo) / 180 * Math.PI, name = place, span = (X.span || 130) / 180 * Math.PI;
+      view.geometry.dispose(); view.geometry = new T.SphereGeometry(300, 64, 24, Math.PI * 1.5 - span / 2, span, a, b); view.geometry.scale(-1, 1, 1);
       view.material.side = T.DoubleSide; key.color.set(X.warm); gravity = X.gravity; scene.fog.color.set(X.haze);
       floor.material.uniforms.base.value.set(X.floor); floor.material.uniforms.warm.value.set(X.warm);
       const show = p => { if (place !== name) return; view.material.map = p.bg; view.material.needsUpdate = true; view.visible = !!p.bg; if (p.env) scene.environment = p.env; };
@@ -408,7 +413,7 @@
       clockT += dt;
       const game = mode === 'game' || mode === 'demo';
       hourNow += (hour - hourNow) * Math.min(1, dt * .8); if (Math.abs(hour - hourNow) > .0005 || !live.lit) { light(); live.lit = true; }
-      saw.visible = game; rig.visible = ground.visible = mode !== 'wheel' && mode !== 'lobby'; rig.position.y = mode === 'demo' ? 5 : 0; stand.visible = mode === 'final';
+      saw.visible = game; rig.visible = ground.visible = mode !== 'wheel' && mode !== 'lobby'; rig.position.y = mode === 'demo' ? 5 : PLACES[place].rigged ? 3 : 0; trusses.visible = feet.visible = !PLACES[place].rigged; stand.visible = mode === 'final';
 
       // Votes waiting to fall: a flood comes down as rain, not as one lump
       let n = calm ? queue.length : Math.ceil(queue.length * dt * 5);
@@ -574,7 +579,7 @@
       },
       advance(secs) { for (let t = 0; t < secs; t += 1 / 60) step(1 / 60); draw(); },
     });
-    w.place('city'); w.wheel(Array(16).fill(null)); proportions();
+    w.place('stage'); w.wheel(Array(16).fill(null)); proportions();
     requestAnimationFrame(tick);
     return w;
   }

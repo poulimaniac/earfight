@@ -3,6 +3,7 @@
   'use strict';
   let volume = 0.7;
   const decks = [];
+  const changed = () => { if (root.Player.onchange) root.Player.onchange(); };
 
   class Deck {
     constructor() { this.run = this.loads = 0; this.audio = new Audio(); this.audio.preload = 'auto'; decks.push(this); }
@@ -25,7 +26,12 @@
           events: {
             onReady: () => { clearTimeout(t); resolve(); },
             onError: () => { clearTimeout(t); this.broken = true; if (this.fail) this.fail(); resolve(); },
-            onStateChange: e => { if (e.data === 0 && this.end) this.end(); },
+            onStateChange: e => {
+              if (e.data === 0 && this.end) this.end();
+              // someone used the buttons inside the video itself
+              else if (e.data === 2 && this.state === 'playing') this.hold();
+              else if (e.data === 1 && this.state === 'paused') this.go();
+            },
           },
         });
       });
@@ -58,19 +64,44 @@
         this.end = resolve;
         this.fail = () => reject(bad());
         this.audio.onended = resolve;
-        if (opts.seconds) this.timer = setTimeout(resolve, opts.seconds * 1000);
+        this.left = opts.seconds ? opts.seconds * 1000 : 0;
+        this.go();
       });
       if (live()) this.stop();
+    }
+
+    /* The clip's own clock, which waits while the music is paused */
+    go() {
+      this.state = 'playing'; this.since = Date.now();
+      if (this.left) this.timer = setTimeout(() => { if (this.end) this.end(); }, this.left);
+      changed();
+    }
+    hold() {
+      this.state = 'paused'; clearTimeout(this.timer);
+      if (this.left) this.left = Math.max(1, this.left - (Date.now() - this.since));
+      changed();
+    }
+    pause() {
+      if (this.state !== 'playing') return;
+      this.hold();
+      if (this.song.src === 'yt') this.yt.pauseVideo(); else this.audio.pause();
+    }
+    resume() {
+      if (this.state !== 'paused') return;
+      this.go();
+      if (this.song.src === 'yt') this.yt.playVideo(); else this.audio.play().catch(() => {});
     }
 
     stop() {
       this.run++;
       clearTimeout(this.timer);
+      this.state = '';
       this.audio.pause();
       if (this.yt && this.yt.pauseVideo) this.yt.pauseVideo();
       const end = this.end;
       this.end = this.fail = null;
       if (end) end();
+      changed();
     }
 
     unload() {

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earfight</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b0d13">
+<link rel="icon" href="img/icon.svg?v=12" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png?v=12">
+<meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/fonts.css?v=12">
+<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="stylesheet" href="css/site.css?v=12">
+</head>
+<body>
+<main class="enter">
+  <img src="img/mark-light.svg" alt="" width="144" height="115">
+  <h1>Earfight</h1>
+  <form id="enter">
+    <label for="word" class="sr">Password</label>
+    <div class="row"><input id="word" type="password" autocomplete="current-password" placeholder="Password" autofocus required><button class="btn solid">Enter</button></div>
+  </form>
+  <p id="say" role="status"></p>
+</main>
+<noscript>Earfight needs JavaScript.</noscript>
+<script src="js/lock.js?v=12"></script>
+<script>
+  const say = document.querySelector('#say'), word = document.querySelector('#word'), btn = document.querySelector('.btn');
+  document.querySelector('#enter').onsubmit = async e => {
+    e.preventDefault();
+    btn.disabled = true; say.textContent = 'Checking…';
+    let ok = false, why = "That's not the password.";
+    try { ok = await Lock.open(word.value); } catch (x) { why = 'This browser is blocking storage, so it can\'t remember you. Turn off private mode and try again.'; }
+    if (ok) {
+      const to = new URLSearchParams(location.search).get('to');
+      location.replace((['play.html', 'lineups.html', 'games.html', 'help.html'].includes(to) ? to : './') + location.hash);
+    } else { btn.disabled = false; say.textContent = why; word.select(); }
+  };
+</script>
+</body>
+</html>

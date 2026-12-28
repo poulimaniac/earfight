@@ -106,7 +106,16 @@ button.call[data-side="1"] { --key: var(--b); --key-deep: var(--b-deep); }
 #extra { position: absolute; right: clamp(.8rem, 2.4vw, 2.4rem); bottom: calc(100% + .6rem); width: 17rem; background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: .8rem; display: grid; gap: .5rem; }
 #extra .group { display: flex; gap: .4rem; } #extra .group button { flex: 1; }
 .bar .solid { min-width: 12rem; }
-.vol { display: flex; align-items: center; gap: .6rem; } .vol input { accent-color: var(--b); flex: 1; min-width: 0; }
+.sound { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .bar .sound { margin-left: .8rem; }
+.sound button { display: inline-flex; align-items: center; gap: .5em; } .sound svg { width: 1.05em; height: 1.05em; fill: currentColor; }
+.replay.on { --key: var(--a); --key-ink: #fff; } .replay.on[data-replay="1"] { --key: var(--b); }
+.pause { min-width: 7.2rem; justify-content: center; }
+.vol { display: flex; align-items: center; gap: .6rem; margin-left: .6rem; } .sound .mute { padding: .6rem; } .mute svg { width: 1.35em; height: 1.35em; }
+.vol input { appearance: none; width: 9rem; height: 1.6rem; background: none; cursor: pointer; margin: 0; border-radius: .3rem; }
+.vol input::-webkit-slider-runnable-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
+.vol input::-moz-range-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
+.vol input::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; margin-top: -.375rem; border-radius: 50%; background: var(--pop); }
+.vol input::-moz-range-thumb { width: 1.15rem; height: 1.15rem; border: 0; border-radius: 50%; background: var(--pop); }
 body.clean .bar { display: none; }
 #match:not([data-phase=vote]):not([data-phase=overtime]):not([data-phase=stuck]) .in-vote { display: none; }
 #match[data-phase=result] .call { visibility: hidden; }
@@ -139,7 +148,9 @@ body.clean .bar { display: none; }
 }
 
 /* ---------- Final ---------- */
-#final { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+#final { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+#final .scene { position: absolute; inset: 0; } #final .champ-text { position: relative; grid-column: 2; }
+#final::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent 42%, rgb(7 8 14 / .72) 62%, rgb(7 8 14 / .88)); } #final .champ-text { z-index: 2; }
 #final .scene { min-height: 26rem; }
 #final .champ-text { padding: clamp(1.4rem, 5vh, 4rem) clamp(1.2rem, 3.4vw, 4rem); display: grid; gap: clamp(1.2rem, 3.4vh, 2.4rem); align-content: center; min-width: 0; }
 #final h2 { font-size: clamp(2.3rem, 4.8vw, 5.2rem); overflow-wrap: anywhere; } #final h2.long { font-size: clamp(2rem, 3.4vw, 3.8rem); }
@@ -178,12 +189,13 @@ dialog h2 { font-size: 2.4rem; }
 #picks .flat .planes, #hall .flat .planes { display: none; }
 
 @media (max-width: 860px) {
-  #final { grid-template-columns: 1fr; } #final .scene { height: 54vh; }
+  #final { grid-template-columns: 1fr; } #final .scene { position: relative; height: 54vh; } #final .champ-text { grid-column: 1; } #final::before { display: none; }
   #pick-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   #picks header p { font-size: 1.1rem; } #picks .big { width: 100%; font-size: 1.5rem; }
-  .bar { padding: .7rem .9rem; } .bar #go { flex: 1; padding: .85rem; font-size: 1.15rem; } .bar #options { padding: .85rem 1rem; }
+  .bar { padding: .7rem .9rem; flex-wrap: wrap; } .bar .sound { order: 3; margin: 0; flex: 1 1 100%; } .bar .sound > button { flex: 1; min-width: 0; padding-inline: .5rem; justify-content: center; } .vol { flex: 1 1 100%; margin: 0; } .vol input { flex: 1; }
+  .bar #go { flex: 1; padding: .85rem; font-size: 1.15rem; } .bar #options { padding: .85rem 1rem; }
   #final .cols { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

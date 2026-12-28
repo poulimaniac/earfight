@@ -13,10 +13,10 @@ Opening `index.html` directly also works, except that YouTube videos refuse to p
 
 1. Type your Twitch channel name and connect. Earfight only reads chat, so there is no login.
 2. Add songs: search, paste a YouTube or Deezer link or playlist, or paste song names one per line.
-3. Pick where it happens: City, Arena or Desert.
+3. Pick where it happens: Stage, City, Arena or Desert.
 4. Press Start and capture the browser window in OBS, with its sound. Press **H** to hide the controls.
 
-Keys: **Space** next step, **B** bracket, **H** hide controls.
+Keys: **Space** next step, **B** bracket, **H** hide controls, **P** pause the music, **M** mute.
 
 ## What chat can type
 
@@ -51,7 +51,12 @@ The stage: `js/world.js` draws the balance, the lights and the ring of screens w
 `js/stage.js` fills in the words. Without WebGL the same elements are laid out flat by `css/style.css`.
 
 Places: `PLACES` in `js/world.js`. Each has a photograph (`img/bg-name.webp`), a small panorama for reflections (`img/env-name.jpg`) and
-a picture for the setup page (`img/look-name.jpg`). The photographs and the floor texture are from [Poly Haven](https://polyhaven.com) (CC0):
+a picture for the setup page (`img/look-name.jpg`). The Stage picture is the project's own. The other photographs and the floor texture are from [Poly Haven](https://polyhaven.com) (CC0):
 Shanghai Bund, Circus Arena, Rogland Clear Night and Concrete Floor Worn 001.
 
 Fonts: Geologica and Sofia Sans, both SIL Open Font License (`fonts/LICENSE*`).
+
+## Password
+
+Every page asks for a password once per browser, except `song.html`, which viewers use to send a song. The code is public, so this only keeps casual visitors out.
+To change it, open the site, run `await Lock.print(await Lock.key('new password'))` in the browser console (lower case), and put the result in `CHECK` in `js/lock.js`. Everyone then has to enter the new one.

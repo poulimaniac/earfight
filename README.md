@@ -13,7 +13,7 @@ Opening `index.html` directly also works, except that YouTube videos refuse to p
 
 1. Type your Twitch channel name and connect. Earfight only reads chat, so there is no login.
 2. Add songs: search, paste a YouTube or Deezer link or playlist, or paste song names one per line.
-3. Pick a look: Main event, Teletext, Fight poster or Jazz sleeve.
+3. Pick where it happens: City, Arena or Desert.
 4. Press Start and capture the browser window in OBS, with its sound. Press **H** to hide the controls.
 
 Keys: **Space** next step, **B** bracket, **H** hide controls.
@@ -46,11 +46,12 @@ Pages: `index.html` (front page), `play.html` (setup and the game), `lineups.htm
 Ready-made lineups are listed in `js/lineups.js`. After changing a script or stylesheet, raise the `?v=` number
 in the pages so browsers fetch the new one.
 
-Looks: `css/themes.css`. Each one is a block of CSS under `[data-look=name]`; add its name to
-`LOOKS` in `js/ui.js` to offer a new one.
+The stage: `js/world.js` draws the balance, the lights and the ring of screens with [three.js](https://threejs.org) (MIT licence).
+`lib/three.js` holds only the parts of it that are used. Covers, videos and signs are ordinary page elements laid under the 3D picture.
+`js/stage.js` fills in the words. Without WebGL the same elements are laid out flat by `css/style.css`.
 
-Fonts: Commissioner (by Kostas Bartsokas, from the Google Fonts repository), Handjet, Dela Gothic One and Gothic A1, all SIL Open Font License (`fonts/LICENSE*`).
-`plain-zero.woff2` is one glyph made from Handjet.
+Places: `PLACES` in `js/world.js`. Each has a photograph (`img/bg-name.webp`), a small panorama for reflections (`img/env-name.jpg`) and
+a picture for the setup page (`img/look-name.jpg`). The photographs and the floor texture are from [Poly Haven](https://polyhaven.com) (CC0):
+Shanghai Bund, Circus Arena, Rogland Clear Night and Concrete Floor Worn 001.
 
-The boxers' 3D arms, legs and gloves are in `js/fighters.js` (the ring around them is `js/stage.js`), drawn with [three.js](https://threejs.org) (MIT licence). `lib/three.js` holds only the
-parts used here. `js/models.js` has the shapes, and `js/sfx.js` makes the sounds. Without WebGL the covers still box, just without limbs.
+Fonts: Geologica and Sofia Sans, both SIL Open Font License (`fonts/LICENSE*`).

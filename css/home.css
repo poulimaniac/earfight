@@ -1,33 +1,44 @@
-/* The front page: a round you can join, on the same ring as the game. */
-.home .open { background: var(--wall); padding-top: clamp(1rem, 4vh, 2.6rem); display: grid; grid-template-columns: minmax(0, 1fr) calc(23rem + var(--edge)); gap: 0 3rem; align-items: end; }
-.home h1 { padding-left: var(--edge); font-size: clamp(2.3rem, 4.8vw, 4.6rem); }
-#go-form { padding-right: var(--edge); min-width: 0; }
-#go-hint:not(:empty) { margin-top: .5rem; }
-#demo { grid-column: 1 / -1; height: clamp(26rem, calc(100svh - 14rem), 48rem); margin-top: clamp(1rem, 3vh, 2rem); --glow: var(--wall); background: var(--wall); }
-#demo .fighter { cursor: pointer; }
-#demo .hud { inset-inline: var(--edge); }
-.call { border-radius: 0 !important; }
-.home ~ .site-foot { padding-top: 0; }
+/* The front page: the stage fills the first screen, and it can be played. */
+.home .open { position: relative; }
+#demo { height: 100svh; min-height: 38rem; }
+.pitch { position: absolute; z-index: 4; inset: 5.6rem 1rem auto; display: grid; justify-items: center; gap: 1.1rem; text-align: center; pointer-events: none; }
+.pitch > * { pointer-events: auto; }
+.home h1 { font-size: clamp(2.5rem, 5vw, 4.8rem); font-weight: 650; text-shadow: 0 0 1.2em rgb(5 6 12 / .8), 0 .02em .2em rgb(5 6 12 / .5); }
+#go-form { width: min(27rem, 100%); }
+#go-form .row { background: rgb(11 13 19 / .88); border: 1px solid #59627a; border-radius: .9rem; padding: .4rem; }
+#go-form input { border-color: transparent; background: none; }
+#go-hint:not(:empty) { margin-top: .5rem; background: rgb(11 13 19 / .88); border-radius: .5rem; padding: .3rem .8rem; }
+#demo .round { display: none; }
+#demo .world::after { content: ""; position: absolute; inset: 0 0 66%; background: linear-gradient(rgb(7 8 14 / .75), rgb(7 8 14 / .55) 50%, transparent); pointer-events: none; }
+#demo :is(.fighter, .plate) { cursor: pointer; }
+.site-nav:has(+ .home) { position: absolute; inset: 0 0 auto; z-index: 5; background: none; }
 .site-nav:has(+ .home) .btn { display: none; }
 
 /* Play, and stop while it plays */
-.hear { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; margin-top: .5rem; border-radius: 50%; --key: #fff; }
-.hear::before { content: ""; width: .95rem; height: 1.05rem; background: var(--ink); clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
-.hear.on::before { width: .9rem; height: .9rem; clip-path: none; }
-[data-side="1"] .hear { margin-left: auto; }
+.artist .hear, .artist .hear:hover, .artist .hear:active:not(:disabled) { display: inline-grid; place-items: center; vertical-align: middle; width: 2.1em; height: 1.7em; padding: 0; margin-left: .5em; border-radius: .35em; --key: var(--pop); }
+.hear::before { content: ""; width: .75em; height: .85em; background: var(--ink); clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
+.hear.on::before { width: .7em; height: .7em; clip-path: none; }
 
-.crate { padding: clamp(2.4rem, 5vw, 4rem) var(--edge); }
-#tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem clamp(1rem, 2.4vw, 2rem); margin-top: 1.4rem; }
+.how { padding: clamp(3rem, 7vw, 6rem) var(--edge) clamp(1rem, 3vw, 2rem); }
+.how ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem clamp(1.5rem, 4vw, 4rem); }
+.how b { display: block; font: 600 clamp(1.5rem, 2.1vw, 2rem)/1.15 var(--display); letter-spacing: -.02em; margin-bottom: .5rem; }
+.how p { font-size: 1.2rem; color: var(--soft); max-width: 24rem; }
+.crate { padding: clamp(2rem, 5vw, 4rem) var(--edge); }
+#tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem clamp(1rem, 2.4vw, 2rem); margin-top: 1.6rem; }
 #tiles a { display: block; text-decoration: none; }
-.stack img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: .6rem; background: var(--wall); }
-#tiles b { display: block; font-weight: 700; font-size: 1.15rem; margin-top: .6rem; }
-#tiles a:hover b { text-decoration: underline; text-underline-offset: .2em; }
+#tiles a:hover img { filter: brightness(1.15); }
+.stack img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: .7rem; background: var(--raise); }
+#tiles b { display: block; font-size: 1.25rem; margin-top: .6rem; }
 
 @media (max-width: 860px) {
-  .home .open { display: flex; flex-direction: column; align-items: stretch; }
-  .home h1 { padding-right: var(--edge); font-size: clamp(2.2rem, 10.4vw, 5rem); }
-  #demo { order: 2; height: min(60svh, 32rem); }
-  #go-form { order: 3; padding: 1.6rem var(--edge) 0; background: #fff; }
-  #tiles { grid-template-columns: 1fr 1fr; gap: 1.4rem 1rem; }
-  #tiles li:nth-child(n+5) { display: none; }
+  #demo { min-height: 36rem; }
+  .pitch { inset: 4.6rem 1rem auto; gap: .8rem; } .home h1 { font-size: clamp(2.3rem, 10.6vw, 4.6rem); }
+  .how ol { grid-template-columns: 1fr; }
+  #tiles { grid-template-columns: 1fr 1fr; gap: 1.4rem 1rem; } #tiles li:nth-child(n+5) { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .how li, #tiles li { animation: rise both linear; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    @keyframes rise { from { opacity: 0; translate: 0 4rem; } }
+  }
 }

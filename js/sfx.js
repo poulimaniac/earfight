@@ -36,18 +36,18 @@
   const sfx = {
     enabled: true,
     volume(v) { level = v; if (out) out.gain.value = v * 0.55; },
-    /* A busy chat would turn into a drum roll, so punches keep a little distance. */
-    punch(side, heavy) {
+    /* A ball landing: a wooden plop. A busy chat would turn into a drum roll, so they keep a little distance. */
+    ball(side, heavy) {
       const now = performance.now();
       if ((!heavy && now - last < 90) || !ready()) return;
       last = now;
-      const pitch = 0.85 + Math.random() * 0.3;
-      noise(heavy ? 1500 : 950, heavy ? 0.16 : 0.07, heavy ? 0.9 : 0.35, side ? 0.35 : -0.35);
-      tone('sine', (heavy ? 170 : 210) * pitch, 55, heavy ? 0.3 : 0.12, heavy ? 0.9 : 0.4);
+      const note = [1, 1.125, 1.25, 1.5, 1.667][Math.floor(Math.random() * 5)] * (side ? 1.19 : 1);
+      if (heavy) { noise(900, 0.2, 0.8); tone('sine', 150, 45, 0.4, 0.9); return; }
+      tone('sine', 520 * note, 430 * note, 0.09, 0.3); tone('triangle', 1040 * note, 900 * note, 0.04, 0.1); noise(2200, 0.02, 0.12, side ? 0.4 : -0.4);
     },
     bell(times) { if (ready()) for (let i = 0; i < times; i++) bell(i * 0.24); },
     tick() { if (ready()) tone('triangle', 900, 700, 0.06, 0.4); },
-    knockout() { if (ready()) { noise(2600, 0.32, 1); tone('sine', 150, 32, 0.75, 1); tone('triangle', 90, 40, 0.4, 0.6); } },
+    knockout() { if (ready()) { tone('triangle', 130, 820, 0.5, 0.5); noise(2600, 0.32, 1); tone('sine', 150, 32, 0.75, 1); tone('triangle', 90, 40, 0.4, 0.6); } },
   };
   root.Sfx = sfx;
 })(window);

@@ -6,22 +6,21 @@
 <title>Earfight: Twitch chat picks the winning song</title>
 <meta name="description" content="A song tournament for Twitch streams. Two songs play, chat types 1 or 2, one song survives. Free, no login.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#9fd0ff">
+<meta name="theme-color" content="#0b0d13">
 <meta property="og:title" content="Earfight: Twitch chat picks the winning song">
 <meta property="og:description" content="A song tournament for Twitch streams. Two songs play, chat types 1 or 2, one song survives. Free, no login.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=9">
-<link rel="stylesheet" href="css/style.css?v=9">
-<link rel="stylesheet" href="css/themes.css?v=9">
-<link rel="stylesheet" href="css/site.css?v=9">
-<link rel="stylesheet" href="css/home.css?v=9">
+<link rel="stylesheet" href="css/fonts.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/site.css?v=10">
+<link rel="stylesheet" href="css/home.css?v=10">
 </head>
 <body>
 <header class="site-nav">
-  <a class="mark" href="./"><img src="img/mark.svg" alt="" width="56" height="45">Earfight</a>
+  <a class="mark" href="./"><img src="img/mark-light.svg" alt="" width="56" height="45">Earfight</a>
   <nav aria-label="Site">
     <a href="lineups.html">Lineups</a>
     <a href="games.html">My games</a>
@@ -32,17 +31,27 @@
 
 <main class="home">
   <section class="open">
-    <h1>Two songs. Your chat picks.</h1>
-    <form id="go-form">
-      <label for="channel">Your Twitch channel</label>
-      <div class="row"><input id="channel" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn solid">Start</button></div>
-      <p id="go-hint" role="status"></p>
-    </form>
     <div id="demo" aria-label="Demo round"></div>
+    <div class="pitch">
+      <h1>Your chat picks the song</h1>
+      <form id="go-form">
+        <label for="channel" class="sr">Your Twitch channel</label>
+        <div class="row"><input id="channel" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Your Twitch channel"><button class="btn solid">Start</button></div>
+        <p id="go-hint" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="how">
+    <ol>
+      <li><b>Chat sends songs</b><p>Viewers paste a YouTube link, or type <kbd>!song</kbd> and a name. Each song gets a screen on the ring.</p></li>
+      <li><b>Chat votes 1 or 2</b><p>Every vote drops a ball on that side, with the viewer's name on it. The heavier side wins.</p></li>
+      <li><b>One song is left</b><p>The loser is launched off the stage. The last song standing wins, and so does the viewer who sent it.</p></li>
+    </ol>
   </section>
 
   <section class="crate">
-    <div class="head"><h2>Or start with a lineup</h2><a href="lineups.html">See all</a></div>
+    <div class="head"><h2>Or start with a ready-made lineup</h2><a href="lineups.html">See all</a></div>
     <ul id="tiles"></ul>
   </section>
 </main>
@@ -52,15 +61,14 @@
   <p>Not run by Twitch, Deezer or YouTube.</p>
 </footer>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=9"></script>
-<script src="js/game.js?v=9"></script>
-<script src="js/chat.js?v=9"></script>
-<script src="js/sources.js?v=9"></script>
-<script src="js/lineups.js?v=9"></script>
-<script src="lib/three.js?v=9"></script>
-<script src="js/models.js?v=9"></script>
-<script src="js/fighters.js?v=9"></script>
-<script src="js/stage.js?v=9"></script>
-<script src="js/home.js?v=9"></script>
+<script src="js/ui.js?v=10"></script>
+<script src="js/game.js?v=10"></script>
+<script src="js/chat.js?v=10"></script>
+<script src="js/sources.js?v=10"></script>
+<script src="js/lineups.js?v=10"></script>
+<script src="lib/three.js?v=10"></script>
+<script src="js/world.js?v=10"></script>
+<script src="js/stage.js?v=10"></script>
+<script src="js/home.js?v=10"></script>
 </body>
 </html>

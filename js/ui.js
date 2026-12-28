@@ -27,8 +27,6 @@
   const hideBroken = function () { this.style.visibility = 'hidden'; };
   const img = src => h('img', { src, alt: '', loading: 'lazy', onerror: hideBroken });
 
-  const LOOKS = { ring: 'Main event', teletext: 'Teletext', poster: 'Fight poster', sleeve: 'Jazz sleeve' };
-
   /* A ready-made lineup as a record-crate tile. */
   function tile(l, href, onclick) {
     return h(href ? 'a.tile' : 'button.tile', href ? { href } : { type: 'button', onclick },
@@ -55,5 +53,5 @@
     } catch (e) { if (current === btn) { stopListening(); btn.textContent = 'No sound'; } }
   }
 
-  root.UI = { h, plural, lang, store, img, LOOKS, tile, listen, stopListening };
+  root.UI = { h, plural, lang, store, img, tile, listen, stopListening };
 })(window);

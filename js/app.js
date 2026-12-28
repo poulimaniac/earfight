@@ -4,14 +4,15 @@
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
 
-  const { h, plural, lang, store, LOOKS, listen, stopListening } = UI;
+  const { h, plural, lang, store, listen, stopListening } = UI;
+  const LOOKS = World.PLACES;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* ---------- Saved state ---------- */
   const set = Object.assign({
     size: 32, format: 'bracket', clip: 20, voteTime: 25, twistRate: 0.4,
     twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, chatSongs: true, perViewer: 1,
-    channel: '', volume: 70, look: 'ring',
+    channel: '', volume: 70, look: 'city',
   }, store.get('settings'));
   // Browsers that saved the old default of 16 move to 32 once. Picking 16 again after that sticks.
   if (!set.v) { if (set.size === 16) set.size = 32; set.v = 2; }
@@ -21,10 +22,13 @@
   let game = null;
   let screen = 'setup';
   let step_ = 1;
+  const world = World.get();
+  let lobby = false;
   function show(name) {
     screen = document.body.dataset.screen = name;
     stopListening();
     for (const m of $$('main')) m.hidden = m.id !== name;
+    if (name === 'setup') { world.time(0, true); world.mount($('#hall')); world.view(lobby ? 'lobby' : 'wheel', true); drawWheel(); }
     scrollTo(0, 0);
   }
 
@@ -73,13 +77,6 @@
       ballot.final = !set.switching;
       if (ballot.cast(msg.uid, msg.name, cmd.side, allin)) {
         hit(cmd.side, allin, msg.name);
-        const w = walls[1 - cmd.side].findIndex(v => v.uid === msg.uid);
-        if (w >= 0) walls[1 - cmd.side].splice(w, 1);
-        const mine = walls[cmd.side];
-        const again = mine.findIndex(v => v.uid === msg.uid);
-        if (again >= 0) mine.splice(again, 1);
-        mine.unshift({ uid: msg.uid, name: msg.name, allin });
-        if (mine.length > 50) mine.pop();
         dirty = true;
       }
     } else if (cmd.type === 'rematch' && phase === 'result' && canRematch()) {
@@ -163,11 +160,35 @@
   }
 
   /* ---------- Look ---------- */
-  if (!LOOKS[set.look]) set.look = 'ring';
-  function applyLook() { $('#stage').dataset.look = set.look; }
+  if (!LOOKS[set.look]) set.look = 'city';
+  function applyLook() { world.place(set.look); }
   applyLook();
-  // Teletext had chunky pixels, so it gets a tiny cover blown up.
-  const coverUrl = s => set.look === 'teletext' ? s.cover.replace('500x500', '56x56') : s.cover;
+
+  /* ---------- The ring: every song gets a screen ---------- */
+  const small = s => s.cover.replace('500x500', '250x250');
+  function drawWheel() {
+    if (game && screen !== 'setup') {
+      const out = new Set(game.history.map(r => r.loser));
+      return world.wheel(game.songs.map((s, i) => ({ key: Sources.key(s), src: small(s), out: out.has(i) })));
+    }
+    const seats = Array.from({ length: Math.max(set.size, songs.length) }, (_, i) => songs[i] ? { key: Sources.key(songs[i]), src: small(songs[i]) } : null);
+    world.wheel(seats);
+    $('#lobby-count').replaceChildren(h('b', {}, songs.length), ` of ${set.size}`);
+    const open = set.chatSongs && songs.length < set.size;
+    $('#lobby-title').textContent = open ? 'Send your song!' : 'Songs are closed';
+    $('#lobby-how').hidden = !open;
+    $('#lobby-close').textContent = set.chatSongs ? 'Close songs' : 'Open songs again';
+    $('#lobby-start').disabled = songs.length < 2 || songs.length > set.size;
+  }
+  /* The waiting room: what viewers see while songs come in */
+  function setLobby(on) {
+    lobby = on; document.body.classList.toggle('lobby', on);
+    world.view(on ? 'lobby' : 'wheel'); drawWheel(); scrollTo(0, 0);
+  }
+  $('#show-lobby').onclick = () => setLobby(true);
+  $('#lobby-back').onclick = () => setLobby(false);
+  $('#lobby-start').onclick = () => $('#start').click();
+  $('#lobby-close').onclick = () => { set.chatSongs = !set.chatSongs; saveSettings(); drawChatSongs(); drawWheel(); };
 
   /* ---------- Lineup ---------- */
   function addSongs(list) {
@@ -181,7 +202,7 @@
     drawLineup();
     return { added, dupes, full: songs.length >= set.size };
   }
-  const cover = s => h('img', { src: coverUrl(s), alt: '', loading: 'lazy', onerror() { this.style.visibility = 'hidden'; } });
+  const cover = s => h('img', { src: s.cover, alt: '', onerror() { this.style.visibility = 'hidden'; } });
   const thumb = s => UI.img(s.cover);
   const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, extra ? `${extra} · ` : '', s.artist));
   const hearBtn = s => s.src === 'dz' ? h('button', { type: 'button', 'aria-label': `Listen to ${s.title}`, onclick() { listen(this, s); } }, 'Listen') : h('span', {});
@@ -198,6 +219,7 @@
     if (grew) list.scrollTop = list.scrollHeight;
     $('.lineup-tools').hidden = !songs.length && $('#undo').hidden;
     for (const id of ['#share', '#clear', '#save']) $(id).disabled = !songs.length;
+    if (screen === 'setup') drawWheel();
     drawSums();
   }
 
@@ -331,7 +353,7 @@
   /* Songs from chat, looked up one at a time so Deezer keeps up */
   let queue = Promise.resolve(), waiting = 0;
   const asked = new Map(); // uid -> lookups under way
-  function heardSong(text) { $('#song-news').textContent = text; }
+  function heardSong(text) { $('#song-news').textContent = $('#lobby-news').textContent = text; }
   function request(msg, query) {
     if (screen !== 'setup' || !set.chatSongs || waiting > 30) return;
     if (!room()) return heardSong(`The lineup is full, so ${msg.name}'s song didn't fit.`);
@@ -402,7 +424,7 @@
     history.replaceState(null, '', location.pathname + location.search);
     const [, what, value] = m;
     if (what === 'channel') { $('#channel').value = value; connect(value); return 1; }
-    if (what === 'look' && LOOKS[value]) { set.look = value; saveSettings(); applyLook(); drawRules(); return songs.length > 1 ? 3 : 1; }
+    if (what === 'look' && LOOKS[value]) { set.look = value; saveSettings(); applyLook(); drawRules(); drawSums(); return songs.length > 1 ? 3 : 1; }
     if (what === 'playlist' && /^\d+$/.test(value)) run(() => fillFrom(value, (LINEUPS.find(l => l.id === value) || {}).name));
     if (what === 'saved') openSaved(value);
     if (what === 'lineup') run(() => openShared(value));
@@ -453,7 +475,7 @@
       allin: '!allin 1 or !allin 2 counts as three votes, once a game',
       rematch: '!rematch replays a round if 40% of voters want it, once a game',
       veto: 'You can overrule chat, once a game',
-      sounds: 'Bell and punch sounds',
+      sounds: 'Bell and ball sounds',
     };
     $('#powers').replaceChildren(...Object.entries(powers).map(([k, text]) => {
       const input = h('input', { type: 'checkbox', onchange() { set[k] = this.checked; Sfx.enabled = set.sounds; saveSettings(); } });
@@ -462,7 +484,7 @@
     }));
     drawTwists();
   }
-  $('#requests').onchange = e => { set.chatSongs = e.target.checked; saveSettings(); drawChatSongs(); };
+  $('#requests').onchange = e => { set.chatSongs = e.target.checked; saveSettings(); drawChatSongs(); drawWheel(); };
   function drawTwists() {
     $('#twists').hidden = !set.twistRate;
     $('#twists').replaceChildren(...Object.entries(Game.TWISTS).map(([k, t]) => {
@@ -482,8 +504,11 @@
     $('#pick-list').replaceChildren(...game.songs.map((s, i) => h('li', {}, h('span.n', {}, i + 1), s.cover ? thumb(s) : h('span.none'), songText(s), h('span.c', {}))));
     $('#pick-list').className = game.songs.length <= 8 ? 'few' : game.songs.length <= 16 ? 'some' : game.songs.length <= 32 ? 'lots' : 'many';
     dirty = true;
+    setLobbyOff();
     show('picks');
+    world.mount($('#picks')); world.view('wheel', true); drawWheel();
   };
+  function setLobbyOff() { lobby = false; document.body.classList.remove('lobby'); }
   $('#first').onclick = () => startMatch();
   function drawPicks() {
     const n = {};
@@ -492,12 +517,12 @@
   }
 
   /* ---------- Match ---------- */
-  let stage = null, fight = null;
-  /* Every vote is a punch. In a secret vote they'd give the score away, so the gloves stay up. */
+  let stage = null;
+  /* Every vote is a ball. In a secret vote they'd give the score away, so none fall. */
   function hit(side, allin, name) {
     if (game.match.twist === 'secret') return;
-    fight.punch(side, allin);
-    if (phase !== 'play1' && phase !== 'play2') Sfx.punch(side, allin); // never over the music
+    world.drop(side, allin, name);
+    if (phase !== 'play1' && phase !== 'play2') Sfx.ball(side, allin); // never over the music
     if (allin) stage.shout(`${name} is all in!`);
   }
   /* Announces the round when it's a special one. */
@@ -508,7 +533,6 @@
   }
   const decks = [new Player.Deck(), new Player.Deck()];
   const ballot = new Game.Ballot();
-  let walls = [[], []];
   let phase = '', step = 0, deadline = 0, dirty = false, won = null, overtimeDone = false, coin = false;
   let wantRematch = new Set();
   let note = '';
@@ -533,17 +557,17 @@
     show('match');
     if (!stage) {
       stage = Stage.build($('#match .scene'));
-      fight = stage.fight;
-      // With no keyboard there's no H key, so tapping the ring brings the controls back.
+      // With no keyboard there's no H key, so tapping the stage brings the controls back.
       stage.el.onclick = () => document.body.classList.remove('clean');
-    } else Fighters.on(stage.el);
+    } else { world.mount(stage.el); world.view('game', true); }
+    world.time(game.history.length / Math.max(1, game.songs.length - 2)); drawWheel();
     const my = ++step;
     stage.clear();
-    ballot.clear(); walls = [[], []]; wantRematch = new Set();
+    ballot.clear(); wantRematch = new Set();
     won = null; overtimeDone = coin = false; note = ''; deadline = 0;
     setPhase('play1');
     const loads = [0, 1].map(side => decks[side].load(song(side), dress(side)).catch(e => { note = e.message; dirty = true; }));
-    fight.nervous(false); fight.enter();
+    world.nervous(false); world.enter();
     announce();
     playBoth(my, loads);
   }
@@ -561,11 +585,11 @@
     await Promise.race([skipped, (async () => {
       await ready;
       if (over || my !== step) return;
-      stage.fighter(side).classList.add('playing'); fight.dance(side);
+      stage.fighter(side).classList.add('playing'); world.dance(side);
       try { await decks[side].play(clip()); }
       catch (e) { if (my === step && !over) { note = e.message; dirty = true; await sleep(2500); } }
     })()]);
-    stage.fighter(side).classList.remove('playing'); fight.dance(-1);
+    stage.fighter(side).classList.remove('playing'); world.dance(-1);
   }
   async function playBoth(my, loads) {
     for (const side of [0, 1]) {
@@ -590,7 +614,7 @@
     let side = Game.survivor(t, game.match.twist);
     if (side === null && !overtimeDone) {
       overtimeDone = true;
-      ballot.clear(); walls = [[], []];
+      ballot.clear(); world.enter();
       deadline = Date.now() + 15000;
       setPhase('overtime');
       Sfx.bell(2); stage.shout('Tied! Vote again', true);
@@ -604,15 +628,14 @@
     const my = ++step;
     decks.forEach(d => d.stop());
     won = side; deadline = 0;
-    setPhase('ko'); // nothing can be pressed while the punch is in the air
-    fight.nervous(false);
-    await fight.knockout(side);
+    setPhase('ko'); // nothing can be pressed while the loser is in the air
+    world.nervous(false);
+    await world.knockout(side);
     if (my !== step) return;
     Sfx.knockout();
-    if (!Fighters.calm) stage.el.animate([{ translate: '0 0', scale: 1.03 }, { translate: `${side ? -14 : 14}px 6px`, scale: 1.05 }, { translate: `${side ? 11 : -11}px -5px`, scale: 1.04 }, { translate: '-5px 2px', scale: 1.02 }, { translate: '0 0', scale: 1 }], 340);
     stage.fighter(1 - side).classList.add('out');
     stage.shout(verdict(), true);
-    await sleep(Fighters.calm ? 0 : 1500);
+    await sleep(World.calm ? 0 : 1900);
     if (my !== step) return;
     const wasBlind = game.match.twist === 'blind';
     setPhase('result');
@@ -627,7 +650,7 @@
     if (my === step) dirty = true;
   }
 
-  /* How the round was won, in ring terms */
+  /* How the round was won */
   function verdict() {
     const t = ballot.tally(), hi = Math.max(...t), lo = Math.min(...t);
     if (coin) return 'Coin toss!';
@@ -670,7 +693,7 @@
     if (game.vetoUsed) return;
     game.vetoUsed = true;
     const side = 1 - won;
-    fight.enter(); dress(0); dress(1);
+    world.enter(); dress(0); dress(1);
     // A redraw drops the video players, so load the new winner again.
     decks[side].load(song(side), stage.fighter(side).querySelector('.cover')).then(() => reveal(side), () => reveal(side));
   };
@@ -696,7 +719,7 @@
   function drawMatch() {
     const m = game.match, t = ballot.tally(), secret = m.twist === 'secret' && phase !== 'result';
     const tw = m.twist && Game.TWISTS[m.twist];
-    stage.$('.round').textContent = m.label;
+    stage.$('.round').textContent = m.label.replace(', ', ' · ');
 
     let msg = tw ? [h('b', {}, tw.name + '. '), tw.rule] : [];
     if (phase === 'overtime') msg = [h('b', {}, 'Tied! '), 'Everyone votes again.'];
@@ -720,7 +743,6 @@
     $('#veto').hidden = !set.veto;
 
     stage.score(t, m.twist === 'voteout' ? 'against' : '', secret);
-    stage.name(secret ? [[], []] : walls);
   }
 
   setInterval(() => {
@@ -731,8 +753,8 @@
       const left = Math.ceil((deadline - Date.now()) / 1000);
       if (left <= 0) closeVote();
       else {
-        if (clock.textContent !== String(left) && left <= 5 && phase !== 'result') { Sfx.tick(); fight.nervous(true); }
-        if (left > 5) fight.nervous(false);
+        if (clock.textContent !== String(left) && left <= 5 && phase !== 'result') { Sfx.tick(); world.nervous(true); }
+        if (left > 5) world.nervous(false);
         clock.textContent = left; clock.classList.toggle('low', left <= 5);
       }
     }
@@ -800,8 +822,7 @@
     show('final');
     const solo = Stage.build(ring, { solo: true });
     solo.dress(0, cover(s));
-    solo.fighter(0).classList.add('champ');
-    solo.fight.champion(); solo.fight.shower(7);
+    world.time(1, true); world.party(14);
     Sfx.bell(3);
     decks[0].unload(); decks[1].unload();
     if (s.src === 'dz') decks[0].load(s).then(() => decks[0].play({ rate: 1, seconds: 0 })).catch(() => {});
@@ -819,6 +840,7 @@
   $('.bar').addEventListener('click', e => { if (e.detail && e.target.tagName === 'BUTTON') e.target.blur(); });
 
   /* ---------- Start up ---------- */
+  show('setup');
   drawRules();
   drawLineup();
   $('#channel').value = set.channel;

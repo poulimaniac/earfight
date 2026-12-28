@@ -17,7 +17,7 @@ const check = (ok, what) => { checks++; if (!ok) { wrong.push(what); console.log
 
 /* The site */
 const root = path.join(__dirname, '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const site = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
   if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
@@ -77,10 +77,12 @@ const flood = all => { for (let i = 0; i < all.length; i += 7) { const part = al
   let slowest = 0, votes = 0;
   for (let n = 1; n <= 31; n++) {
     await phase(['play1']); await go(); await phase(['play2']); await go(); await phase(['vote']);
+    await page.waitForFunction(() => !/stays in/.test(document.querySelector('.says').textContent)); // the last battle's words are gone
     const says = await page.textContent('.says');
     let against = says.includes('Vote it out'), secret = says.includes('Secret ballot');
     const tw = (/^([^.]+)\./.exec(says) || [])[1]; if (tw) twists[tw] = (twists[tw] || 0) + 1;
-    const label = await page.textContent('#match .round'); const r = label.split(',')[0]; rounds[r] = (rounds[r] || 0) + 1;
+    await page.waitForFunction(() => document.querySelector('#match .round').textContent);
+    const label = await page.textContent('#match .round'); const r = label.split(' · ')[0]; rounds[r] = (rounds[r] || 0) + 1;
 
     const lean = 0.25 + rnd() * 0.5, tie = n === 5 || n === 20, sum = [0, 0], box = [];
     const here = crowd.filter(() => rnd() < 0.8); if (here.length % 2) here.pop();
@@ -120,7 +122,8 @@ const flood = all => { for (let i = 0; i < all.length; i += 7) { const part = al
       against = (await page.textContent('.says')).includes('Vote it out'); // twists are drawn again
       sum[0] = 3; sum[1] = 1; flood([['a', '1'], ['b', '1'], ['c', '1'], ['d', '2']]); await sleep(400);
     }
-    await go(); await phase('result'); await sleep(60);
+    await go(); await phase('result');
+    await page.waitForFunction(s => [...document.querySelectorAll('#match .votes')].map(e => parseInt(e.textContent)).join() === s, sum.join(), { timeout: 3000 }).catch(() => {});
     const won = (sum[0] > sum[1] ? 0 : 1) ^ against;
     check((await counts()).join() === sum.join(), `battle ${n}: final count ${await counts()}, really ${sum}`);
     const was = await saved();

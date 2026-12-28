@@ -13,7 +13,7 @@ Opening `index.html` directly also works, except that YouTube videos refuse to p
 
 1. Type your Twitch channel name and connect. Earfight only reads chat, so there is no login.
 2. Add songs: search, paste a YouTube or Deezer link or playlist, or paste song names one per line.
-3. Pick where it happens: Stage, City, Arena or Desert.
+3. Pick where it happens: Stage, Theatre, Concert hall, Sunset, City, Arena or Desert.
 4. Press Start and capture the browser window in OBS, with its sound. Press **H** to hide the controls.
 
 Keys: **Space** next step, **B** bracket, **H** hide controls, **P** pause the music, **M** mute.
@@ -52,7 +52,8 @@ The stage: `js/world.js` draws the balance, the lights and the ring of screens w
 
 Places: `PLACES` in `js/world.js`. Each has a photograph (`img/bg-name.webp`), a small panorama for reflections (`img/env-name.jpg`) and
 a picture for the setup page (`img/look-name.jpg`). The Stage picture is the project's own. The other photographs and the floor texture are from [Poly Haven](https://polyhaven.com) (CC0):
-Shanghai Bund, Circus Arena, Rogland Clear Night and Concrete Floor Worn 001.
+Theater 01, Music Hall 01, Rooftop Night, Shanghai Bund, Circus Arena, Rogland Clear Night and Concrete Floor Worn 001.
+Smoke and lamp flares (`img/sprites.jpg`): [Kenney](https://kenney.nl) Particle Pack (CC0). Icons: [Phosphor](https://phosphoricons.com) (MIT, copyright 2023 Phosphor Icons).
 
 Fonts: Geologica and Sofia Sans, both SIL Open Font License (`fonts/LICENSE*`).
 

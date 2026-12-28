@@ -20,6 +20,9 @@
   /* The places. Stage is the streamer's own picture, the rest are photographs from Poly Haven (CC0): bg is what the camera sees, env is what the steel and the floor reflect. */
   const PLACES = {
     stage: { name: 'Stage', gravity: 15, lo: -1.5, hi: 40, span: 100, dim: 1.25, mirror: 1.5, haze: '#0a0c14', floor: '#07080c', warm: '#ffe8cf', rigged: true }, // has its own trusses
+    theatre: { name: 'Theatre', gravity: 15, lo: -10, hi: 48, dim: .5, mirror: .5, haze: '#2a0f1a', floor: '#0a0608', warm: '#ffe6cc' },
+    hall: { name: 'Concert hall', gravity: 15, lo: -8, hi: 50, dim: .8, mirror: .6, haze: '#24161c', floor: '#090708', warm: '#ffe8cc' },
+    sunset: { name: 'Sunset', gravity: 15, lo: -4, hi: 46, dim: .85, haze: '#2a1c3c', floor: '#08070d', warm: '#ffe0d0' },
     city: { name: 'City', gravity: 15, lo: -4, hi: 46, dim: .74, haze: '#241f4a', floor: '#07070f', warm: '#ffe2c0' },
     arena: { name: 'Arena', gravity: 15, lo: -12, hi: 50, dim: .55, mirror: .45, haze: '#2a1530', floor: '#08060b', warm: '#fff0dc' },
     desert: { name: 'Desert', gravity: 15, lo: -6, hi: 46, dim: 1.15, haze: '#1c1a2a', floor: '#080808', warm: '#e6ecff' },
@@ -111,6 +114,14 @@
       fragmentShader: 'uniform vec3 c; uniform float k; varying vec2 u; void main(){ float d=max(0.,1.-length(u)); gl_FragColor=linearToOutputTexel(vec4(c,k*d*d)); }',
     });
 
+    /* The same with a picture: smoke in the red and green of sprites.jpg, a lamp's flare in its blue. Fades out just above the floor. */
+    const sprites = { value: load.load('img/sprites.jpg') };
+    const sprite = (c, k, which, add_ = true) => new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: add_ ? T.AdditiveBlending : undefined, uniforms: { c: { value: new T.Color(c) }, k: { value: k }, map: sprites, which: { value: new T.Vector3(...which) } },
+      vertexShader: 'varying vec2 u; varying float y; void main(){ u=uv; y=(modelMatrix*vec4(position,1.)).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'uniform sampler2D map; uniform vec3 c,which; uniform float k; varying vec2 u; varying float y; void main(){ gl_FragColor=linearToOutputTexel(vec4(c,k*dot(texture2D(map,u).rgb,which)*smoothstep(0.,1.4,y))); }',
+    });
+
     /* ---------- The place ---------- */
     const view = add(new T.SphereGeometry(300, 48, 24, Math.PI / 2 - 65 / 180 * Math.PI + Math.PI, 130 / 180 * Math.PI, 0, 1), new T.MeshBasicMaterial({ side: T.BackSide, toneMapped: false, fog: false, depthWrite: false }), scene, false);
     view.renderOrder = -2; view.frustumCulled = false; view.position.y = 4.4;
@@ -165,7 +176,7 @@
       });
       const o = add(beamShape, m, rig, false); o.position.set(x, y, z); o.scale.set(1, len, 1); o.renderOrder = 2;
       const lens = add(new T.SphereGeometry(.13, 16, 10), led(color, 2.4), rig, false); lens.position.set(x, y, z);
-      const glow = add(softShape, soft(color, .8), rig, false); glow.position.set(x, y, z + .2); glow.scale.setScalar(1.5); glow.renderOrder = 3;
+      const glow = add(softShape, sprite(color, .8, [0, 0, 1]), rig, false); glow.position.set(x, y, z + .2); glow.scale.setScalar(aim > 0 ? 2.6 : 3.2); glow.renderOrder = 3;
       const body = add(box(.34, .5, .34, .06), dark, aim > 0 ? ground : rig, false); body.position.set(x, y + (aim > 0 ? -.3 : .3), z); if (aim > 0) ground.add(o, lens, glow);
       heads.push({ o, m, lens, glow, x, aim, side: x < -1 ? 0 : x > 1 ? 1 : -1, at: 0, i: heads.length });
     }
@@ -298,7 +309,19 @@
     function fountain(x, y, z, n, up) { // stage pyro: a jet of gold sparks
       for (let i = 0; i < n && sparks.length < SPARKS; i++) { const a = rand(0, 6.28), s = rand(.2, 2.6); sparks.push({ x, y, z, vx: Math.cos(a) * s, vy: up * rand(.5, 1), vz: Math.sin(a) * s, c: i % 3 ? paper[0] : paper[1], life: 1, k: rand(.7, 1.3), heavy: 9 }); }
     }
-    const smoke = Array.from({ length: 16 }, () => { const o = add(softShape, soft('#aab0c4', 0, false), scene, false); o.visible = false; o.renderOrder = 4; o.t = 9; return o; });
+    const smoke = Array.from({ length: 16 }, (_, i) => { const o = add(softShape, sprite('#aab0c4', 0, i % 2 ? [1, 0, 0] : [0, 1, 0], false), scene, false); o.visible = false; o.renderOrder = 4; o.t = 9; o.rotation.z = i; return o; });
+    /* Haze rolling slowly behind the balance, in each side's light */
+    const haze = Array.from({ length: 9 }, (_, i) => { const o = add(softShape, sprite('#fff', 0, i % 3 ? [1, 0, 0] : [0, 1, 0]), scene, false); o.layers.set(1); o.renderOrder = 1; o.position.set(0, .9 + (i % 3) * .5, -3 - (i % 4) * 1.3); o.scale.set(9 + i % 3 * 2, 5.5 + i % 2, 1); return o; });
+    const warmHaze = new T.Color('#ff7a42'), coldHaze = new T.Color('#4a80ff');
+    function drift() {
+      haze.forEach((o, i) => {
+        const x = ((i * 3.4 + clockT * (.22 + i % 3 * .07)) % 30) - 15, m = o.material.uniforms;
+        o.position.x = x; o.rotation.z = Math.sin(clockT * .05 + i) * .35;
+        m.c.value.copy(warmHaze).lerp(coldHaze, Math.min(1, Math.max(0, x / 9 + .5)));
+        m.k.value = .3 * Math.min(1, (15 - Math.abs(x)) / 4);
+        o.visible = mode === 'game' || mode === 'demo' || mode === 'final';
+      });
+    }
     function puff(x, y, z, n) { for (const o of smoke) { if (o.t < 2.4) continue; if (n-- <= 0) return; o.t = 0; o.position.set(x + rand(-1, 1), y, z + rand(-.6, .6)); o.v = [rand(-2.4, 2.4), rand(.3, 1.6), rand(0, 1.2)]; o.big = rand(2, 4); } }
 
     /* ---------- The ring of screens ---------- */
@@ -474,6 +497,7 @@
       if (rockets > 0 && (nextRocket -= dt) < 0) { rockets--; nextRocket = rand(.25, .8); firework(rand(-11, 11), rand(8, 13), rand(-22, -12)); }
       for (let i = sparks.length - 1; i >= 0; i--) { const b = sparks[i]; b.life -= dt * b.k; if (b.life < 0) { sparks.splice(i, 1); continue; } const d = Math.exp(-dt * 1.9); b.vx *= d; b.vy = b.vy * d - (b.heavy || 1.6) * dt; b.vz *= d; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; }
       sparks.forEach((b, i) => put(sparkMesh, i, b.x, b.y, b.z, (b.heavy ? .05 : .085) * b.life, 0, 0, 0, b.c)); sparkMesh.count = sparks.length; sparkMesh.instanceMatrix.needsUpdate = true; if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true;
+      drift();
       for (const o of smoke) { if (o.t >= 2.4) { o.visible = false; continue; } o.t += dt; const u = o.t / 2.4; o.visible = true; for (let i = 0; i < 3; i++) o.v[i] *= Math.exp(-dt * 1.4); o.position.x += o.v[0] * dt; o.position.y += o.v[1] * dt; o.position.z += o.v[2] * dt; o.scale.setScalar(o.big * (.6 + u * 1.6)); o.material.uniforms.k.value = .3 * (1 - u) * Math.min(1, u * 8); }
 
       // The ring turns; its screens stay upright. During a battle it is only a ring of light.

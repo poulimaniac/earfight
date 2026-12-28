@@ -415,7 +415,7 @@
       while (n-- > 0 && queue.length) spawn(...queue.shift());
 
       // The beam leans to the heavier side
-      tilt.to = -clamp(w.lead * 1.25, -1, 1) * .24 * (narrow ? 1.25 : 1);
+      tilt.to = clamp(w.lead * 1.25, -1, 1) * .24 * (narrow ? 1.25 : 1);
       const hit = pistons.find(g => g.t >= 0 && g.t < 1.4);
       if (hit) tilt.to = (pistons.indexOf(hit) ? 1 : -1) * .27;
       pull(tilt, dt, hit ? 190 : 34, hit ? 15 : 4.6); tilt.at = clamp(tilt.at, -.36, .36);

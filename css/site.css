@@ -71,13 +71,18 @@ body[data-screen=setup] #hall::after { content: ""; position: absolute; inset: 0
 /* The waiting room for the stream: only the ring and how to send a song */
 #waiting { display: none; }
 body.lobby :is(.panel, .dock, .site-nav) { display: none; }
-body.lobby #waiting { position: fixed; inset: 0 auto 0 0; width: 52vw; padding: 5vh 1vw 5vh 5vw; display: grid; align-content: center; gap: clamp(1rem, 3vh, 2.4rem); }
+body:not(.lobby) #lobby-bar { display: none; }
+body.lobby:not(.clean) #hall { bottom: 3.8rem; } /* the 3D picture ends where the bar begins: Chrome cuts a strip off it otherwise */
+#lobby-bar { position: fixed; inset: auto 0 0; min-height: 3.8rem; background: rgb(18 23 34 / .985); flex-wrap: wrap; gap: .5rem .7rem; } #lobby-bar .solid { min-width: 0; } #lobby-list { margin-left: auto; }
+#lobby-bar .size { margin-left: .7rem; } #lobby-bar .size legend { float: left; } #lobby-bar .opts { background: #0b0d13; }
+#lobby-songs { position: absolute; right: clamp(.8rem, 2.4vw, 2.4rem); bottom: calc(100% + .6rem); width: min(32rem, calc(100vw - 1.6rem)); max-height: 66vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem 1.2rem; }
+#lobby-songs header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; } #lobby-songs h2 { font-size: 1.4rem; }
+body.lobby #waiting { position: fixed; inset: 0 auto 4rem 0; width: 52vw; padding: 5vh 1vw 3vh 5vw; display: grid; align-content: center; gap: clamp(1rem, 3vh, 2.4rem); }
 #waiting h1 { font-size: clamp(2.6rem, 5.6vw, 7rem); }
 #lobby-how { font-size: clamp(1.3rem, 2.2vw, 2.8rem); line-height: 1.3; font-weight: 550; display: grid; gap: .3em; }
 #lobby-how b { background: var(--pop); color: var(--ink); border-radius: .35em; padding: .02em .4em .08em; }
 #lobby-count { font-size: clamp(1.6rem, 3vw, 3.6rem); font-weight: 600; } #lobby-count b { font: 600 2.2em/.85 var(--display); letter-spacing: -.04em; }
 #lobby-news { font-size: clamp(1.1rem, 1.6vw, 2rem); font-weight: 600; min-height: 1.5em; }
-#waiting .row { flex-wrap: wrap; } 
 
 .step h1 { margin-bottom: 1.6rem; }
 #setup .step h1 { font-size: clamp(2.1rem, 3.4vw, 3rem); }
@@ -149,7 +154,7 @@ summary { cursor: pointer; padding: .4rem 0; font-weight: 750; width: max-conten
 .look-pick:has(:checked) { background: var(--pop); color: var(--ink); }
 .dock { position: fixed; inset: auto auto 1.2rem max(1.2rem, 2.4vw); width: min(46rem, 54vw); border-radius: 1rem; background: var(--card); border: 1px solid var(--line); padding: .7rem .8rem; display: flex; align-items: center; gap: 1rem; z-index: 6; }
 .dock p { flex: 1; text-align: right; line-height: 1.3; }
-.jump { display: none; }
+.jump { padding: 0; }
 .dock .btn:not(.plain) { padding-inline: 1.8rem; }
 #unfinished { background: var(--raise); border-radius: .8rem; padding: .7rem 1rem; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.2rem; margin-bottom: .9rem; }
 #unfinished p { font-weight: 750; }
@@ -183,8 +188,8 @@ blockquote { margin: 0; background: var(--raise); border-radius: .8rem; padding:
   #setup { padding: 26svh 0 6rem; } #hall { inset: 0 0 auto; height: 44svh; }
   body[data-screen=setup] { background: var(--paper); }
   .panel { width: auto; border-radius: 1.1rem 1.1rem 0 0; min-height: 74svh; }
-  .dock { inset: auto .6rem .6rem; width: auto; }
-  body.lobby #hall { height: 100svh; } body.lobby #waiting { width: auto; inset: auto 0 0; padding: 1.2rem; border-radius: 1.1rem 1.1rem 0 0; background: var(--paper); gap: .7rem; } body.lobby #waiting h1 { font-size: 2.6rem; }
+  .dock { inset: auto .6rem .6rem; width: auto; } #lobby-bar > button { flex: 1 1 auto; } #lobby-list { margin: 0; }
+  body.lobby #hall { height: auto; bottom: 0; } #lobby-bar .size { display: none; } body.lobby #waiting { width: auto; inset: auto 0 7.4rem; padding: 1.2rem; border-radius: 1.1rem 1.1rem 0 0; background: var(--paper); gap: .7rem; } body.lobby #waiting h1 { font-size: 2.6rem; }
   #presets { grid-template-columns: 1fr; }
   .rules fieldset { grid-template-columns: 1fr; }
 }
@@ -196,7 +201,6 @@ blockquote { margin: 0; background: var(--raise); border-radius: .8rem; padding:
   .tiles { grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; }
   .tiles.small { grid-template-columns: repeat(3, 1fr); }
   .tile b { font-size: 1.15rem; }
-  .jump { display: inline; padding: 0; }
   #tiles.small .tile:nth-of-type(n+7) { display: none; }
   .dock { gap: .6rem; }
   .dock p { font-size: .9rem; line-height: 1.25; }
@@ -213,3 +217,6 @@ blockquote { margin: 0; background: var(--raise); border-radius: .8rem; padding:
 .enter { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1.6rem; padding: 2rem 1.2rem; text-align: center; }
 .enter img { width: 9rem; height: auto; } .enter h1 { font-size: clamp(2.4rem, 5vw, 4rem); }
 .enter .row { display: flex; gap: .6rem; width: min(27rem, 88vw); } .enter input { flex: 1; min-width: 0; } .enter p { min-height: 1.5em; margin: 0; }
+/* The lobby bar stays on one line. What doesn't fit is also on the Songs step. */
+@media (max-width: 1420px) { #lobby-bar .size + .size { display: none; } }
+@media (max-width: 1240px) { #lobby-bar .size { display: none; } }

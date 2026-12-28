@@ -26,7 +26,7 @@ Keys: **Space** next step, **B** bracket, **H** hide controls, **P** pause the m
 | `!allin 1` | Counts as three votes. Once a game. Lose and it costs you points. |
 | `!pick 7` | Before round one: guess the overall winner for 5 points. |
 | `!rematch` | After a result: replay it if 40% of voters agree. Once a game. |
-| `!song name or link`, or just a link | Send a song before the game starts. The streamer sets how many each. `song.html` helps viewers find one. |
+| `!song link`, or just a link | Send a song before the game starts. The streamer sets how many each. `song.html` helps viewers find one. |
 | `!next` | Moderators and the streamer: go to the next step. |
 
 ## Good to know

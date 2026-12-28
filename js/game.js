@@ -206,6 +206,7 @@
   function rematchNeeded(voters) { return Math.max(2, Math.ceil(voters * 0.4)); }
 
   /* Turns a chat line into something the game understands, or null. */
+  const LINK = /(?:https?:\/\/|www\.)\S+|(?:youtu\.be|(?:music\.|m\.)?youtube\.com|(?:www\.)?deezer\.com|music\.apple\.com|open\.spotify\.com)\/\S+/i;
   function parseChat(raw) {
     // Chat apps add invisible characters so people can send the same line twice.
     const text = raw.replace(/[\u{E0000}-\u{E007F}\u200B-\u200D\u2060\u034F\uFEFF]/gu, '').trim();
@@ -216,9 +217,10 @@
     if ((m = /^!pick\s+#?(\d{1,2})$/i.exec(text))) return { type: 'pick', n: +m[1] };
     if (/^!rematch$/i.test(text)) return { type: 'rematch' };
     if (/^!next$/i.test(text)) return { type: 'next' };
-    if ((m = /^!song\s+(.{2,200})$/i.exec(text))) return { type: 'song', query: m[1].trim() };
+    const link = LINK.exec(text);
+    if ((m = /^!song\s+(.{2,300})$/i.exec(text))) return { type: 'song', query: link ? link[0] : m[1].trim() };
     // A bare link counts too, whatever is written around it.
-    if ((m = /(?:https?:\/\/|www\.)\S+|(?:youtu\.be|(?:music\.|m\.)?youtube\.com|(?:www\.)?deezer\.com|music\.apple\.com|open\.spotify\.com)\/\S+/i.exec(text)) && /(youtu\.?be|deezer|apple|spotify)\./i.test(m[0].replace('youtu.be', 'youtube.'))) return { type: 'song', query: m[0] };
+    if ((m = link) && /(youtu\.?be|deezer|apple|spotify)\./i.test(m[0].replace('youtu.be', 'youtube.'))) return { type: 'song', query: m[0] };
     return null;
   }
 

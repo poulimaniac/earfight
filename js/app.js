@@ -156,8 +156,8 @@
       : over > 0 ? `Remove ${plural(over, 'song')} or pick a bigger game.`
       : step_ === 2 ? (songs.length < set.size ? `Room for ${set.size - songs.length} more.` : 'The lineup is full.')
       : [m ? `About ${plural(m, 'minute')}.` : '', chatless ? 'No chat connected, so you pick the winners.' : ''].join(' ').trim();
-    // On a phone the lineup is a long way down, so offer a shortcut.
-    if (step_ === 2 && songs.length) $('#start-note').append(' ', h('button.link.jump', { type: 'button', onclick() { $('.lineup-box').scrollIntoView(); } }, 'See it'));
+    // The list is further down, so offer a shortcut.
+    if (step_ === 2 && songs.length) $('#start-note').append(' ', h('button.link.jump', { type: 'button', onclick() { $('.lineup-box').scrollIntoView(); } }, 'See the list'));
     $('#start').disabled = songs.length < 2 || over > 0;
     $('#empty').hidden = step_ !== 2 || !songs.length && $('#undo').hidden;
     $('#empty').textContent = songs.length ? 'Remove all' : 'Undo';
@@ -183,10 +183,23 @@
     $('#lobby-how').hidden = !open;
     $('#lobby-close').textContent = set.chatSongs ? 'Close songs' : 'Open songs again';
     $('#lobby-start').disabled = songs.length < 2 || songs.length > set.size;
+    drawLobbySongs();
   }
+  /* The host's list in the lobby: newest first, each with a way to throw it out */
+  function drawLobbySongs() {
+    const over = songs.length - set.size, box = $('#lobby-songs');
+    $('#lobby-list').textContent = over > 0 ? `Songs (${over} too many)` : `Songs (${songs.length})`;
+    $('#lobby-undo').hidden = $('#undo').hidden;
+    if (!lobby || box.hidden) return;
+    box.querySelector('ol').replaceChildren(...(songs.length ? songs.slice().reverse().map(songRow) : [h('li.empty', {}, 'Nothing yet. Songs from chat land here.')]));
+  }
+  function lobbySongs(open) { stopListening(); $('#lobby-songs').hidden = !open; $('#lobby-list').setAttribute('aria-expanded', open); drawLobbySongs(); }
+  $('#lobby-list').onclick = () => lobbySongs($('#lobby-songs').hidden);
+  $('#lobby-undo').onclick = () => $('#undo').click();
   /* The waiting room: what viewers see while songs come in */
   function setLobby(on) {
-    lobby = on; document.body.classList.toggle('lobby', on);
+    lobby = on; document.body.classList.toggle('lobby', on); document.body.classList.remove('clean');
+    lobbySongs(false);
     world.view(on ? 'lobby' : 'wheel'); drawWheel(); scrollTo(0, 0);
   }
   $('#show-lobby').onclick = () => setLobby(true);
@@ -211,14 +224,21 @@
   const songText = (s, extra) => h('div', {}, h('b', { title: s.title }, s.title), h('small', {}, extra ? `${extra} · ` : '', s.artist));
   const hearBtn = s => s.src === 'dz' ? h('button', { type: 'button', 'aria-label': `Listen to ${s.title}`, onclick() { listen(this, s); } }, 'Listen') : h('span', {});
 
+  const songRow = s => h('li.song', {}, thumb(s), songText(s, s.by && `from ${s.by.name}`), hearBtn(s),
+    h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() {
+      stopListening();
+      const at = $('#lineup').scrollTop;
+      replaceSongs(songs.filter(x => x !== s));
+      $('#lineup').scrollTop = at;
+      say(`Removed ${s.title}. Undo brings it back.`);
+    } }, 'Remove'));
+
   function drawLineup() {
     store.set('songs', songs);
     $('#lineup-count').textContent = `${songs.length}/${set.size}`;
     const list = $('#lineup');
     const grew = songs.length - list.querySelectorAll('.song').length === 1;
-    list.replaceChildren(...songs.map((s, i) => h('li.song', {}, thumb(s),
-      songText(s, s.by && `from ${s.by.name}`), hearBtn(s),
-      h('button', { type: 'button', 'aria-label': `Remove ${s.title}`, onclick() { stopListening(); const at = list.scrollTop; replaceSongs(songs.filter(x => x !== s)); list.scrollTop = at; say(`Removed ${s.title}. Undo brings it back.`); } }, 'Remove'))));
+    list.replaceChildren(...songs.map(songRow));
     if (!songs.length) list.append(h('li.empty', {}, 'Empty so far.'));
     if (grew) list.scrollTop = list.scrollHeight;
     $('.lineup-tools').hidden = !songs.length && $('#undo').hidden;
@@ -362,16 +382,18 @@
   function heardSong(text) { $('#song-news').textContent = $('#lobby-news').textContent = text; }
   function request(msg, query) {
     if (screen !== 'setup' || !set.chatSongs || waiting > 30) return;
+    // Links only: a name typed by hand often finds the wrong song
+    const link = Sources.readLink(query);
+    if (!link) return heardSong(`${msg.name}, send a link to the song, not its name.`);
     if (!room()) return heardSong(`The lineup is full, so ${msg.name}'s song didn't fit.`);
     const has = songs.filter(s => s.by && s.by.uid === msg.uid).length + (asked.get(msg.uid) || 0);
     if (has >= set.perViewer) return;
     asked.set(msg.uid, (asked.get(msg.uid) || 0) + 1); waiting++;
     queue = queue.then(async () => {
       try {
-        const link = Sources.readLink(query);
-        if (link && link.kind === 'bad') throw new Error(link.why);
-        if (link && !['yt', 'dztrack', 'apple', 'spotify'].includes(link.kind)) throw new Error('That is a whole playlist, not a song.');
-        const [song] = link ? await Sources.openLink(link) : await Sources.searchSongs(query, 1);
+        if (link.kind === 'bad') throw new Error(link.why);
+        if (!['yt', 'dztrack', 'apple', 'spotify'].includes(link.kind)) throw new Error('That is a whole playlist, not a song.');
+        const [song] = await Sources.openLink(link);
         if (!song) throw new Error('Nothing found.');
         if (screen !== 'setup') return;
         const n = songs.length;
@@ -383,9 +405,9 @@
   }
   /* The page where viewers look a song up */
   const songPage = () => new URL('song.html' + (set.channel ? '#' + set.channel : ''), location.href).href;
-  $('#copy-invite').onclick = async () => {
-    const text = `Send your song! Type !song and its name or link (YouTube, Spotify, Apple Music, Deezer), or find it here: ${songPage()}`;
-    try { await navigator.clipboard.writeText(text); $('#copy-invite').textContent = 'Copied. Paste it in your chat'; setTimeout(() => { $('#copy-invite').textContent = 'Copy a message for chat'; }, 3000); } catch (e) { prompt('Copy this:', text); }
+  for (const btn of [$('#copy-invite'), $('#lobby-invite')]) btn.onclick = async () => {
+    const text = `Send your song! Type !song and a link from YouTube, Spotify, Apple Music or Deezer. No link? Find your song here: ${songPage()}`;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied. Paste it in chat'; setTimeout(() => { btn.textContent = 'Copy a message for chat'; }, 3000); } catch (e) { prompt('Copy this:', text); }
   };
   function drawChatSongs() {
     $('#requests').checked = set.chatSongs;
@@ -471,7 +493,10 @@
       el.replaceChildren(...el.dataset.opts.split(',').map(o => {
         const [raw, label] = o.split(':');
         const val = isNaN(raw) ? raw : +raw;
-        const input = h('input', { type: 'radio', name: key, value: raw, onchange() { set[key] = val; saveSettings(); drawTwists(); drawPresets(); drawLineup(); } });
+        const input = h('input', { type: 'radio', name: key + (el.dataset.group || ''), 'data-of': key, value: raw, onchange() {
+          set[key] = val; saveSettings(); drawTwists();
+          for (const x of $$(`input[data-of=${key}]`)) x.checked = x.value === raw; // the lobby has some of the same choices
+          drawPresets(); drawLineup(); } });
         input.checked = set[key] === val;
         return h('label', {}, input, label || raw);
       }));
@@ -514,8 +539,9 @@
     show('picks');
     world.mount($('#picks')); world.view('wheel', true); drawWheel();
   };
-  function setLobbyOff() { lobby = false; document.body.classList.remove('lobby'); }
+  function setLobbyOff() { lobby = false; document.body.classList.remove('lobby', 'clean'); lobbySongs(false); }
   $('#first').onclick = () => startMatch();
+  $('#picks-back').onclick = () => toSetup();
   function drawPicks() {
     const n = {};
     for (const p of Object.values(game.picks)) n[p.song] = (n[p.song] || 0) + 1;
@@ -761,7 +787,15 @@
   $('#go').after(soundControls(true));
   Sfx.enabled = set.sounds;
   setVolume(set.volume);
-  const toggleBar = () => document.body.classList.toggle('clean');
+  const toggleBar = () => { document.body.classList.toggle('clean'); document.body.classList.remove('moving'); };
+  // With the bar hidden, moving the mouse shows a button that brings it back
+  let still;
+  addEventListener('mousemove', () => {
+    if (!document.body.classList.contains('clean')) return;
+    document.body.classList.add('moving'); clearTimeout(still);
+    still = setTimeout(() => document.body.classList.remove('moving'), 1800);
+  });
+  $('#peek').onclick = $('#lobby-hide').onclick = toggleBar;
   $('#hide-bar').onclick = toggleBar;
   /* Everything the host rarely needs waits behind one button. */
   function extras(open) { $('#extra').hidden = !open; $('#options').setAttribute('aria-expanded', open); }
@@ -771,7 +805,7 @@
   function toSetup() {
     step++; setPhase('');
     decks.forEach(d => d.unload());
-    store.del('game'); game = null;
+    store.del('game'); game = null; document.body.classList.remove('clean');
     if ($('#bracket').open) $('#bracket').close();
     show('setup'); goStep(2);
   }
@@ -790,8 +824,9 @@
         : pick !== won ? 'The streamer overruled chat.' : `${hi} to ${lo}.`;
       msg = [h('b', {}, song(won).title + (m.isFinal ? ' wins it all. ' : ' stays in. ')), how];
     }
-    if (chatTrouble) msg = [chatTrouble];
-    if (note) msg = [note];
+    // Trouble never hides a twist's rule: in "Vote it out" chat has to know what a vote means.
+    const trouble = note || chatTrouble;
+    if (trouble) msg = tw && /^(play|vote)/.test(phase) ? [...msg, ' ', trouble] : [trouble];
 
     if (secret && phase !== 'overtime') msg = [h('b', {}, tw.name + '. '), `${plural(ballot.size, 'vote')} in.`];
     if (phase === 'result' && canRematch() && wantRematch.size) msg.push(` !rematch ${wantRematch.size}/${Game.rematchNeeded(ballot.size)}`);
@@ -891,7 +926,13 @@
 
   /* ---------- Keys ---------- */
   addEventListener('keydown', e => {
-    if (screen === 'setup' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (screen === 'setup') {
+      if (!lobby) return;
+      if (e.code === 'KeyH') toggleBar();
+      else if (e.code === 'Escape') { if ($('#lobby-songs').hidden) setLobby(false); else lobbySongs(false); }
+      return;
+    }
     if (e.code === 'KeyP') return togglePause();
     if (e.code === 'KeyM') return mute();
     if (screen === 'final') return;
@@ -901,7 +942,7 @@
     else if (e.code === 'Space' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); next(); }
   });
   // Without this, Space would press the last clicked button instead of moving on.
-  $('.bar').addEventListener('click', e => { const b = e.target.closest('button'); if (e.detail && b) b.blur(); });
+  for (const bar of $$('.bar')) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (e.detail && b) b.blur(); });
 
   /* ---------- Start up ---------- */
   show('setup');

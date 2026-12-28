@@ -116,12 +116,19 @@ button.call[data-side="1"] { --key: var(--b); --key-deep: var(--b-deep); }
 .vol input::-moz-range-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
 .vol input::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; margin-top: -.375rem; border-radius: 50%; background: var(--pop); }
 .vol input::-moz-range-thumb { width: 1.15rem; height: 1.15rem; border: 0; border-radius: 50%; background: var(--pop); }
-body.clean .bar { display: none; }
+body.clean .bar { display: none !important; }
+/* More: picking a winner first, ending the game last and apart */
+#extra button { display: flex; justify-content: center; align-items: center; gap: .6em; } #extra [data-pick="0"] { --key: var(--a); --key-ink: #fff; } #extra [data-pick="1"] { --key: var(--b); --key-ink: #fff; }
+#quit { margin-top: .9rem; position: relative; } #quit::before { content: ""; position: absolute; inset: -.75rem 0 auto; height: 1px; background: var(--line); }
+.bar kbd, #peek kbd { font: 700 .8em var(--text); background: rgb(255 255 255 / .13); border-radius: .3em; padding: .1em .45em; }
+#go::after { content: "Space"; font: 700 .72em var(--text); background: rgb(11 13 19 / .12); border-radius: .3em; padding: .15em .45em; margin-left: .8em; vertical-align: .08em; }
+#peek { position: fixed; left: 50%; bottom: 1.2rem; translate: -50% 0; z-index: 9; opacity: 0; visibility: hidden; transition: opacity .2s; } body.clean.moving #peek { opacity: 1; visibility: visible; }
 #match:not([data-phase=vote]):not([data-phase=overtime]):not([data-phase=stuck]) .in-vote { display: none; }
 #match[data-phase=result] .call { visibility: hidden; }
 #match:not([data-phase=result]) .in-result { display: none; }
 
 /* ---------- Picks ---------- */
+#picks footer { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
 #picks { position: relative; height: 100vh; height: 100dvh; overflow: hidden; padding: clamp(.8rem, 3vh, 2rem) clamp(.8rem, 3vw, 3rem); display: grid; }
 .sheet { position: relative; min-height: 0; background: rgb(11 13 19 / .9); border: 1px solid var(--line); border-radius: 1.1rem; padding: clamp(1.1rem, 3vh, 2.2rem) clamp(1.1rem, 3vw, 3rem); display: flex; flex-direction: column; gap: clamp(.8rem, 2.2vh, 1.6rem); }
 #picks header { display: flex; align-items: center; justify-content: space-between; gap: .5rem 3rem; flex-wrap: wrap; }
@@ -195,7 +202,7 @@ dialog h2 { font-size: 2.4rem; }
 @media (max-width: 640px) {
   #picks header p { font-size: 1.1rem; } #picks .big { width: 100%; font-size: 1.5rem; }
   .bar { padding: .7rem .9rem; flex-wrap: wrap; } .bar .sound { order: 3; margin: 0; flex: 1 1 100%; } .bar .sound > button { flex: 1; min-width: 0; padding-inline: .5rem; justify-content: center; } .vol { flex: 1 1 100%; margin: 0; } .vol input { flex: 1; }
-  .bar #go { flex: 1; padding: .85rem; font-size: 1.15rem; } .bar #options { padding: .85rem 1rem; }
+  #go::after, .bar kbd { display: none !important; } .bar #go { flex: 1; padding: .85rem; font-size: 1.15rem; } .bar #options { padding: .85rem 1rem; }
   #final .cols { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

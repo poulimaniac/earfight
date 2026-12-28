@@ -119,6 +119,7 @@ const flood = all => { for (let i = 0; i < all.length; i += 7) { const part = al
       await page.reload(); await page.click('#carry-on'); await phase(['play1']);
       while (!lines.size) await sleep(50);
       await go(); await phase('play2'); await go(); await phase('vote');
+      await sleep(300); // the words are redrawn a moment after the clock starts
       against = (await page.textContent('.says')).includes('Vote it out'); // twists are drawn again
       sum[0] = 3; sum[1] = 1; flood([['a', '1'], ['b', '1'], ['c', '1'], ['d', '2']]); await sleep(400);
     }

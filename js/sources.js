@@ -70,7 +70,7 @@
   async function spotifyTitle(id) {
     let r;
     try { r = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/track/' + id), { signal: AbortSignal.timeout(10000) }); }
-    catch (e) { throw new Error('Could not reach Spotify. Use the song\'s name instead.'); }
+    catch (e) { throw new Error('Could not reach Spotify. Try a YouTube link.'); }
     if (!r.ok) throw new Error('Spotify could not find that song.');
     return (await r.json()).title;
   }

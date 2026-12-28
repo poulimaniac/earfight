@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Help: Earfight</title>
-<script src="js/lock.js?v=13"></script>
+<script src="js/lock.js?v=14"></script>
 <meta name="description" content="How to run Earfight on stream, what chat can type, and fixes for common problems.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b0d13">
 <meta property="og:title" content="Help: Earfight">
 <meta property="og:description" content="How to run Earfight on stream, what chat can type, and fixes for common problems.">
-<link rel="icon" href="img/icon.svg?v=13" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icon-180.png?v=13">
+<link rel="icon" href="img/icon.svg?v=14" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png?v=14">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=13">
-<link rel="stylesheet" href="css/style.css?v=13">
-<link rel="stylesheet" href="css/site.css?v=13">
+<link rel="stylesheet" href="css/fonts.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/site.css?v=14">
 </head>
 <body>
 <header class="site-nav">
@@ -39,7 +39,8 @@
       <li><a href="play.html">Set up a game</a> in Chrome, Edge or Firefox on your streaming computer.</li>
       <li>In OBS, add a <b>Window Capture</b> source and choose that browser window.</li>
       <li>Add its sound: <b>Application Audio Capture</b> on Windows, or your usual desktop audio.</li>
-      <li>Start the game and press <kbd>H</kbd> to hide the host controls. Press it again to bring them back.</li>
+      <li>Want songs from chat? Press <b>Open the lobby</b> under Songs. It shows viewers how to send one, and <b>Songs</b> in the bar lets you remove any you don't want.</li>
+      <li>Press <kbd>H</kbd> to hide the bar at the bottom. Press it again, or move the mouse, to bring it back.</li>
       <li>Press <kbd>Space</kbd> to move on, or let the clock do it. <kbd>B</kbd> shows the bracket.</li>
       <li>The bar at the bottom has the sound: play a song again, pause it, or change the volume. <kbd>P</kbd> pauses, <kbd>M</kbd> mutes.</li>
     </ol>
@@ -52,7 +53,7 @@
       <tr><th scope="row">!allin 1</th><td>Your vote counts as three. Once a game. If your side loses, you lose points.</td></tr>
       <tr><th scope="row">!pick 7</th><td>Before the first round: guess which song wins it all, for five points.</td></tr>
       <tr><th scope="row">!rematch</th><td>After a result: ask to play it again. It takes 40% of the people who voted, once a game.</td></tr>
-      <tr><th scope="row">!song name</th><td>Before the game starts: add a song by name or link (YouTube, Spotify, Apple Music or Deezer). A link on its own works too. Earn two points every time your song wins a round.</td></tr>
+      <tr><th scope="row">!song link</th><td>Before the game starts: add a song with a link from YouTube, Spotify, Apple Music or Deezer. A link on its own works too. Names alone are not accepted, because they often find the wrong song. Earn two points every time your song wins a round.</td></tr>
       <tr><th scope="row">!next</th><td>Streamer and moderators only: go to the next step.</td></tr>
     </table>
     <p><button type="button" class="btn" id="copy">Copy a message for your chat</button> <span id="copied" role="status"></span></p>
@@ -63,8 +64,8 @@
 
   <section id="fix"><h2>Fix a problem</h2>
     <details><summary>Votes aren't showing up</summary><p>You don't have to be live, but this page has to be on screen: a phone stops listening when you switch to the Twitch app. Open Earfight on one device and write in your chat from another. The message should appear under "Last heard in chat" on the Channel step. If it doesn't, check the spelling of the channel name and press Connect again. A strict ad blocker or work network can also block Twitch chat.</p></details>
-    <details><summary>Links from viewers don't show up</summary><p>Twitch can remove links before anyone sees them. In your Twitch settings, under Moderation, turn off "Block hyperlinks", or ask viewers to type <b>!song</b> and the name instead.</p></details>
-    <details><summary>A YouTube video won't play</summary><p>Some owners don't allow their videos on other sites. Pick the winner yourself with "1 wins" or "2 wins", or swap the song for its Deezer version.</p></details>
+    <details><summary>Links from viewers don't show up</summary><p>Twitch can remove links before anyone sees them. In your Twitch settings, under Moderation, turn off "Block hyperlinks", or press <b>Copy a message for chat</b>: it leads viewers to a page that finds their song and gives them a line Twitch won't block.</p></details>
+    <details><summary>A YouTube video won't play</summary><p>Some owners don't allow their videos on other sites. Pick the winner yourself under More, with "Song 1 wins" or "Song 2 wins", or swap the song for its Deezer version.</p></details>
     <details><summary>Songs stop after 30 seconds</summary><p>Deezer gives out 30-second previews. For longer clips, use YouTube links and set "Play each song for" to "Until I stop it".</p></details>
     <details><summary>A Spotify link added the wrong song</summary><p>Spotify tells Earfight the title but not the artist, so a common title can bring up someone else's song. Remove it, and search with the artist and the title.</p></details>
     <details><summary>My Spotify playlist won't open</summary><p>Links to single songs work, but Spotify only shares playlists with sites you log in to. Copy the song names and paste them into the search box, one per line, and Earfight finds them for you.</p></details>
@@ -78,8 +79,8 @@
   <p>Not run by Twitch, Deezer or YouTube.</p>
 </footer>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=13"></script>
-<script src="js/game.js?v=13"></script>
-<script src="js/help.js?v=13"></script>
+<script src="js/ui.js?v=14"></script>
+<script src="js/game.js?v=14"></script>
+<script src="js/help.js?v=14"></script>
 </body>
 </html>

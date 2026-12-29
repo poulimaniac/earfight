@@ -114,6 +114,7 @@
   const STEPS = [1, 2, 3];
   function goStep(n) {
     step_ = n;
+    $('#setup').dataset.step = n;
     stopListening();
     for (const i of STEPS) {
       $('#step-' + i).hidden = i !== n;
@@ -121,7 +122,8 @@
     }
     $('#back').style.visibility = n === 1 ? 'hidden' : '';
     $('#next').hidden = n === 3;
-    $('#start').hidden = n !== 3;
+    $('#next').textContent = n === 2 ? 'Rules' : 'Next';
+    $('#start').hidden = n === 1;
     if (n === 1) drawHeard();
     if (n === 2) drawLineup();
     drawSums();
@@ -156,7 +158,13 @@
       : over > 0 ? `Remove ${plural(over, 'song')} or pick a bigger game.`
       : step_ === 2 ? (songs.length < set.size ? `Room for ${set.size - songs.length} more.` : 'The lineup is full.')
       : [m ? `About ${plural(m, 'minute')}.` : '', chatless ? 'No chat connected, so you pick the winners.' : ''].join(' ').trim();
-    // The list is further down, so offer a shortcut.
+    // Full? One press makes room.
+    const bigger = [16, 32, 64].find(n => n > set.size);
+    if (step_ === 2 && songs.length >= set.size && bigger) {
+      const grow = () => $(`#step-2 input[data-of=size][value="${bigger}"]`).click();
+      $('#start-note').append(' ', h('button.link.grow', { type: 'button', onclick: grow }, `Make room for ${bigger}`));
+    }
+    // In a small window the list is further down, so offer a shortcut.
     if (step_ === 2 && songs.length) $('#start-note').append(' ', h('button.link.jump', { type: 'button', onclick() { $('.lineup-box').scrollIntoView(); } }, 'See the list'));
     $('#start').disabled = songs.length < 2 || over > 0;
     $('#empty').hidden = step_ !== 2 || !songs.length && $('#undo').hidden;
@@ -247,12 +255,22 @@
     const list = $('#lineup');
     const grew = songs.length - list.querySelectorAll('.song').length === 1;
     list.replaceChildren(...songs.map(songRow));
-    if (!songs.length) list.append(h('li.empty', {}, 'Empty so far.'));
+    if (!songs.length) list.append(h('li.empty', {}, h('b', {}, 'No songs yet'), h('p', {}, 'Open the lobby, search, or pick a ready-made lineup.')));
     if (grew) list.scrollTop = list.scrollHeight;
     $('.lineup-tools').hidden = !songs.length && $('#undo').hidden;
     for (const id of ['#share', '#clear', '#save']) $(id).disabled = !songs.length;
     if (screen === 'setup') drawWheel();
+    markAdded();
     drawSums();
+  }
+  /* Search results say which songs are already in */
+  function markAdded() {
+    const have = new Set(songs.map(Sources.key)), full = songs.length >= set.size;
+    for (const b of $$('#results [data-song]')) {
+      const on = have.has(b.dataset.song);
+      b.disabled = on || full;
+      b.textContent = on ? 'Added' : full ? 'Full' : 'Add';
+    }
   }
 
   /* Swapping the whole lineup can be taken back. */
@@ -352,10 +370,13 @@
     $('#results').replaceChildren(
       ...(found.length ? [h('h3', {}, 'Songs')] : []),
       ...found.map(s => h('div.song', {}, thumb(s), songText(s), hearBtn(s),
-        h('button.add', { type: 'button', onclick() { say(report(addSongs([s]))); } }, 'Add'))),
+        h('button.add', { type: 'button', 'data-song': Sources.key(s), onclick() { say(report(addSongs([s]))); } }, 'Add'))),
       ...(lists.length ? [h('h3', {}, 'Playlists')] : []),
       ...lists.map(p => h('div.song.list', {}, h('div', {}, h('b', {}, p.title), h('small', {}, `${plural(p.count, 'song')}${p.by ? `, by ${p.by}` : ''}`)),
         h('button.add', { type: 'button', onclick() { run(() => addLink({ kind: 'dzplaylist', id: p.id })); } }, 'Fill from this'))));
+    const shut = () => { $('#results').replaceChildren(); box.value = ''; fit(); say(''); box.focus(); };
+    if (found.length || lists.length) $('#results').prepend(h('button.link.shut', { type: 'button', onclick: shut }, 'Clear the search'));
+    markAdded();
   }
   async function run(fn) { try { await fn(); } catch (e) { say(e.message); } }
 
@@ -414,7 +435,7 @@
   /* The page where viewers look a song up */
   const songPage = () => new URL('song.html' + (set.channel ? '#' + set.channel : ''), location.href).href;
   for (const btn of [$('#copy-invite'), $('#lobby-invite')]) btn.onclick = async () => {
-    const text = `Send your song! Type !song and a link from YouTube, Spotify, Apple Music or Deezer. No link? Find your song here: ${songPage()}`;
+    const text = `Send your song: type !song and a YouTube link. No link? Pick it here: ${songPage()}`;
     try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied. Paste it in chat'; setTimeout(() => { btn.textContent = 'Copy a message for chat'; }, 3000); } catch (e) { prompt('Copy this:', text); }
   };
   function drawChatSongs() {
@@ -677,7 +698,7 @@
     world.nervous(false);
     await world.knockout(side);
     if (my !== step) return;
-    Sfx.knockout();
+    Sfx.knockout(); setTimeout(() => { if (my === step) Sfx.win(); }, World.calm ? 0 : 420);
     stage.fighter(1 - side).classList.add('out');
     stage.shout(verdict(), true);
     await sleep(World.calm ? 0 : 1900);
@@ -961,7 +982,7 @@
     const solo = Stage.build(ring, { solo: true });
     solo.dress(0, cover(s));
     world.time(1, true); world.party(14);
-    Sfx.bell(3);
+    Sfx.champion();
     decks[0].unload(); decks[1].unload();
     if (s.src === 'dz') decks[0].load(s).then(() => decks[0].play({ rate: 1, seconds: 0 })).catch(() => {});
   }
@@ -985,6 +1006,14 @@
   });
   // Without this, Space would press the last clicked button instead of moving on.
   for (const bar of $$('.bar')) bar.addEventListener('click', e => { const b = e.target.closest('button'); if (e.detail && b) b.blur(); });
+
+  /* Browsers keep the old page for a while after an update. Say so, instead of leaving the host to wonder. */
+  const version = ((document.querySelector('script[src*="app.js"]') || {}).src || '').split('?v=')[1];
+  fetch(location.pathname + '?fresh=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+    const live = (/app\.js\?v=(\d+)/.exec(t) || [])[1];
+    if (live && +live > +version) $('#newer').hidden = false;
+  }).catch(() => {});
+  $('#newer button').onclick = () => location.reload();
 
   /* ---------- Start up ---------- */
   show('setup');

@@ -114,6 +114,13 @@
       fragmentShader: 'uniform vec3 c; uniform float k; varying vec2 u; void main(){ float d=max(0.,1.-length(u)); gl_FragColor=linearToOutputTexel(vec4(c,k*d*d)); }',
     });
 
+    /* Light fanning out from behind a winner */
+    const beams = c => new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { c: { value: new T.Color(c) }, k: { value: 0 }, t: { value: 0 } },
+      vertexShader: 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'uniform vec3 c; uniform float k,t; varying vec2 u; void main(){ float a=atan(u.y,u.x), d=max(0.,1.-length(u)); float r=.5+.5*sin(a*9.+t*.5); r*=.55+.45*sin(a*14.-t*.33); gl_FragColor=linearToOutputTexel(vec4(c,k*d*d*(.25+r*r*1.5))); }',
+    });
+
     /* The same with a picture: smoke in the red and green of sprites.jpg, a lamp's flare in its blue. Fades out just above the floor. */
     const sprites = { value: load.load('img/sprites.jpg') };
     const sprite = (c, k, which, add_ = true) => new T.ShaderMaterial({
@@ -222,10 +229,12 @@
       const posts = [-1, 1].map(s => { const o = add(box(.09, 1.4, .09, .03), metal('#8d94a6', .3, 1), rig); o.s = s; return o; });
       const frame = add(box(1, 1, .16, .04), dark, rig), pane = hole(rig, 1, 1, c), edge = add(box(1, 1, .05, .03), led(c, 1.9), rig, false);
       const halo = add(softShape, soft(c, .5), rig, false); halo.renderOrder = -1;
-      return { g, rig, posts, frame, pane, edge, halo, floor, sign, signHole, front, lip, under, rails, wide: false, sway: spring(0), y: 0, vy: 0, ay: 0, in: 1, out: null, pulse: 0, w: 1, h: 1 };
+      const rays = add(softShape, beams(GOLD), rig, false); rays.renderOrder = -1; rays.scale.setScalar(11); rays.visible = false; rays.layers.set(1);
+      return { g, rig, posts, frame, pane, edge, halo, rays, plain: edge.material.color.clone(), won: 0, floor, sign, signHole, front, lip, under, rails, wide: false, sway: spring(0), y: 0, vy: 0, ay: 0, in: 1, out: null, pulse: 0, w: 1, h: 1 };
     });
 
     /* The piston under each end that launches the loser */
+    const goldEdge = new T.Color(GOLD).multiplyScalar(2.1);
     const pistons = [0, 1].map(i => {
       const g = new T.Group(); scene.add(g); const c = i ? BLUE : RED;
       const f = add(new T.CylinderGeometry(.62, .62, .26, 48), metal('#c5cad6', .18, 1), g), ring = add(new T.TorusGeometry(.63, .04, 8, 48).rotateX(Math.PI / 2), led(c, 2), f, false);
@@ -305,7 +314,7 @@
       const c = paper[Math.floor(rand(0, 5))], n = 70;
       for (let i = 0; i < n && sparks.length < SPARKS; i++) { const u = rand(-1, 1), a = rand(0, 6.28), q = Math.sqrt(1 - u * u), s = 7.5 * rand(.85, 1.05); sparks.push({ x, y, z, vx: Math.cos(a) * q * s, vy: u * s, vz: Math.sin(a) * q * s, c: i % 4 ? c : paper[5], life: 1, k: rand(.55, .85) }); }
     }
-    let rockets = 0, nextRocket = 0;
+    let rockets = 0, nextRocket = 0, jets = 0, nextJet = 0;
     function fountain(x, y, z, n, up) { // stage pyro: a jet of gold sparks
       for (let i = 0; i < n && sparks.length < SPARKS; i++) { const a = rand(0, 6.28), s = rand(.2, 2.6); sparks.push({ x, y, z, vx: Math.cos(a) * s, vy: up * rand(.5, 1), vz: Math.sin(a) * s, c: i % 3 ? paper[0] : paper[1], life: 1, k: rand(.7, 1.3), heavy: 9 }); }
     }
@@ -339,7 +348,7 @@
     const stand = new T.Group(); scene.add(stand); stand.visible = false;
     for (const [r, y, hh] of [[3.2, .25, .5], [2.5, .72, .45], [1.8, 1.15, .4]]) { add(new T.CylinderGeometry(r, r, hh, 80), dark, stand).position.y = y; const o = add(new T.TorusGeometry(r, .03, 8, 110), led(GOLD, 1.7), stand, false); o.rotation.x = Math.PI / 2; o.position.y = y + hh / 2; }
     const cup = new T.Group(); stand.add(cup);
-    const cupFrame = add(box(1, 1, .24, .04), metal('#ffb84a', .2, 1), cup), cupPane = hole(cup, 1, 1, GOLD), cupHalo = add(softShape, soft(GOLD, .5), cup, false); cupHalo.position.z = -.3; cupHalo.renderOrder = -1;
+    const cupFrame = add(box(1, 1, .24, .04), metal('#ffb84a', .2, 1), cup), cupPane = hole(cup, 1, 1, GOLD), cupHalo = add(softShape, soft(GOLD, .5), cup, false); cupHalo.position.z = -.3; const cupRays = add(softShape, beams(GOLD), cup, false); cupRays.position.z = -.5; cupRays.scale.setScalar(16); cupRays.renderOrder = -1; cupRays.layers.set(1); cupRays.material.uniforms.k.value = .6; cupHalo.renderOrder = -1;
     let cupWide = false;
 
     /* ---------- State ---------- */
@@ -361,8 +370,11 @@
         const high = narrow ? 2.6 : SCREEN;
         e.h = e.wide ? (narrow ? 2.15 : 2.45) : high; e.w = e.wide ? e.h * 16 / 9 : high;
         e.frame.scale.set(e.w + .16, e.h + .16, 1); e.pane.scale.set(e.w, e.h, 1); e.edge.scale.set(e.w + .24, e.h + .24, 1); e.halo.scale.set(e.w * 2.1, e.h * 2.1, 1);
-        const y = 1.12 + e.h / 2; e.frame.position.set(0, y, -.98); e.pane.position.set(0, y, -.896); e.edge.position.set(0, y, -1.03); e.halo.position.set(0, y, -1.2);
-        for (const p of e.posts) p.position.set(p.s * e.w * .36, .6, -.98);
+        // The screen stands behind its sign, so seen from the middle it looked pushed inwards. Moving it out lines the two up.
+        const far = Math.max((narrow ? 12.5 : 10.3) / 2, (narrow ? 9.1 : 13.4) / 2 / (W / H)) / Math.tan(cam.fov * Math.PI / 360) + 1.2;
+        const x = e.arm * ((far + .9) / (far - 1.33) - 1), y = 1.12 + e.h / 2;
+        e.frame.position.set(x, y, -.98); e.pane.position.set(x, y, -.896); e.edge.position.set(x, y, -1.03); e.halo.position.set(x, y, -1.2); e.rays.position.set(x, y, -1.4);
+        for (const p of e.posts) p.position.set(x + p.s * e.w * .36, .6, -.98);
         e.under.scale.x = k; e.under.position.y = -sk - .03;
       }
       half.forEach(o => { o.scale.x = o.strip.scale.x = ARM; o.position.x = o.strip.position.x = o.dir * ARM / 2; });
@@ -464,7 +476,12 @@
           const fall = e.in < .62 ? 11 * (1 - (Math.max(0, e.in) / .62) ** 2) : 0, sq = .35 * (e.in >= .62 && e.in < 1 ? Math.sin((e.in - .62) / .38 * Math.PI * 2.5) * .14 * (1 - e.in) * 2.6 : 0);
           const beat = focus === i && !calm ? Math.abs(Math.sin(clockT * 6.2)) : 0; heat = Math.max(heat * (1 - dt * 3), beat); e.pulse += (beat - e.pulse) * Math.min(1, dt * 14);
           r.visible = true; r.position.set(0, fall, 0); r.rotation.set(0, 0, focus === i && !calm ? 0 : 0); r.scale.set(1 + sq * .6, 1 - sq + e.pulse * .008, 1);
-          e.halo.material.uniforms.k.value = .34 + e.pulse * .5;
+          // The winner's screen comes forward, its frame turns gold and light opens behind it
+          e.won += ((winner === i ? 1 : 0) - e.won) * (calm ? 1 : Math.min(1, dt * 5));
+          r.scale.multiplyScalar(1 + e.won * .13);
+          e.edge.material.color.copy(e.plain).lerp(goldEdge, e.won);
+          e.rays.visible = e.won > .01; e.rays.material.uniforms.k.value = e.won * .8; e.rays.material.uniforms.t.value = calm ? 0 : clockT;
+          e.halo.material.uniforms.k.value = .34 + e.pulse * .5 + e.won * .4;
         }
       });
       if (game) { let left = Math.min(dt, .05); while (left > 1e-4) { const s = Math.min(left, 1 / 60); rollBalls(0, s); rollBalls(1, s); left -= s; } }
@@ -512,7 +529,8 @@
         put(seatHole, i, x, y, z + big * .08 + .006, full && s.el && !s.out ? big * .92 * pop : 0, 0, 0, 0); seatHole.getMatrixAt(i, s.m);
       });
       for (const o of [seatMesh, seatHole]) { o.count = seats.length; o.instanceMatrix.needsUpdate = true; }
-      if (!calm) cup.rotation.y = Math.sin(clockT * .7) * .12;
+      if (!calm) { cup.rotation.y = Math.sin(clockT * .7) * .12; cupRays.material.uniforms.t.value = clockT; }
+      if (jets > 0 && (nextJet -= dt) < 0) { jets--; nextJet = .6; for (const x of [-3.6, 3.6]) fountain(x, .2, 1.4, 70, 12); }
       shine(dt);
 
       // Camera
@@ -586,7 +604,7 @@
       enter() { winner = focus = -1; tense = false; queue.length = 0; w.lead = 0; for (const [i, e] of ends.entries()) { e.out = null; e.in = calm ? 1 : i ? -.28 : 0; e.rig.scale.setScalar(1); for (const b of tray[i]) if (loose.length < 215) loose.push({ x: e.arm + b.x, y: e.y + b.y, z: .15 + b.z, vx: rand(-2, 2), vy: rand(2, 6), vz: rand(2, 6), r: b.r, c: b.c, life: rand(.8, 1.6) }); tray[i].length = 0; } },
       /* side is the winner. Resolves when the piston connects. */
       knockout(side) { while (queue.length) spawn(...queue.shift()); focus = -1; tense = false; const g = pistons[1 - side]; if (calm) { ends[1 - side].out = { t: 3, gone: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 }; tray[1 - side].length = 0; return Promise.resolve(); } g.t = 0; setTimeout(() => { if (g.t >= 0 || ends[1 - side].out) { winner = side; burst(ends[side].arm, 8, 0, 70, 3, .4); fountain(ends[side].arm - 2.6, .1, 1.6, 90, 9); fountain(ends[side].arm + 2.6, .1, 1.6, 90, 9); } }, 1500); return new Promise(r => setTimeout(r, 170)); },
-      party(n) { rockets = calm ? 0 : n; if (!calm) { burst(-4, 7, 1, 140, 6); burst(4, 7, 1, 140, 6); } },
+      party(n) { rockets = calm ? 0 : n; jets = calm ? 0 : 7; nextJet = 0; if (!calm) { burst(-4, 7, 1, 140, 6); burst(4, 7, 1, 140, 6); } },
       time(x, now) { hour = clamp(x); if (now || calm) { hourNow = hour; light(); } },
       place(name) { if (!PLACES[name] || name === place) return; place = name; dressPlace(); },
       wide(i, on) { (i === 2 ? champ : screens[i]).classList.toggle('wide', !!on); if (i === 2) cupWide = !!on; else ends[i].wide = !!on; proportions(); },

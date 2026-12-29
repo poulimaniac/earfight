@@ -88,7 +88,8 @@
     if (!r.ok) throw new Error('That YouTube video is private, removed, or blocked from other sites.');
     const d = await r.json();
     const channel = d.author_name.replace(/( - Topic|VEVO)$/, '');
-    const clean = d.title.replace(/\s*[([](official|lyric|audio|video|music video|hd|4k|visuali[sz]er)[^)\]]*[)\]]/gi, '').trim();
+    const clean = d.title.replace(/\s*[([](official|lyric|audio|video|music video|hd|4k|visuali[sz]er)[^)\]]*[)\]]/gi, '')
+      .replace(/\s*[-–—|]\s*(official\b.*|(lyrics?|music|audio) video)$/i, '').trim();
     const m = /^(.{1,60}?)\s+[-–—]\s+(.+)$/.exec(clean);
     return { src: 'yt', id, title: m ? m[2] : clean, artist: m ? m[1] : channel,
              cover: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };

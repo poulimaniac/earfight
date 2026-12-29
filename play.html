@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set up a game: Earfight</title>
-<script src="js/lock.js?v=16"></script>
+<script src="js/lock.js?v=17"></script>
 <meta name="description" content="Set up a song tournament for your Twitch chat.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b0d13">
 <meta property="og:title" content="Set up a game: Earfight">
 <meta property="og:description" content="Set up a song tournament for your Twitch chat.">
-<link rel="icon" href="img/icon.svg?v=16" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icon-180.png?v=16">
+<link rel="icon" href="img/icon.svg?v=17" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png?v=17">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=16">
-<link rel="stylesheet" href="css/style.css?v=16">
-<link rel="stylesheet" href="css/site.css?v=16">
+<link rel="stylesheet" href="css/fonts.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/site.css?v=17">
 </head>
 <body data-screen="setup">
 <header class="site-nav">
@@ -50,6 +50,7 @@
     <section id="lobby-songs" aria-label="Songs so far" hidden><header><h2>Songs so far</h2><button type="button" class="link" id="lobby-undo" hidden>Undo</button></header><ol></ol></section>
   </nav>
   <div class="panel">
+  <div id="newer" class="banner" hidden><p>There's a newer version of Earfight.</p><button type="button" class="btn">Load it</button></div>
   <div id="unfinished" hidden><p>You have an unfinished game.</p><button type="button" class="btn" id="carry-on">Carry on</button><button type="button" class="link" id="drop-game">Throw it away</button></div>
 
   <div class="steps" role="group" aria-label="Steps">
@@ -79,19 +80,21 @@
         <div id="chat-songs">
           <label class="switch"><b>Songs from chat</b><input type="checkbox" id="requests" role="switch"></label>
           <div id="chat-songs-on">
-            <p>Viewers type <b>!song</b> and a link. Put the lobby on your stream while they do. Links not showing up? Turn off "Block hyperlinks" in your Twitch moderation settings.</p>
+            <p>Viewers type <b>!song</b> and a link. The lobby shows them how.</p>
             <p id="no-chat">Your chat isn't connected yet. Do that under Channel.</p>
             <div class="row wrap"><button type="button" class="btn" id="show-lobby">Open the lobby</button><button type="button" class="btn plain" id="copy-invite">Copy a message for chat</button></div>
             <fieldset class="size"><legend>Songs per viewer</legend><div class="opts" data-key="perViewer" data-opts="1,2,3,5"></div></fieldset>
             <p id="song-news" role="status"></p>
+            <details><summary>Links not showing up?</summary><p>Turn off "Block hyperlinks" in your Twitch moderation settings.</p></details>
           </div>
         </div>
         <form id="add-form">
           <label for="add">Add songs yourself</label>
           <div class="row"><textarea id="add" rows="1" spellcheck="false" placeholder="Song name or link"></textarea><button class="btn">Add</button></div>
-          <p id="add-status" class="hint" role="status">Links from YouTube, Spotify, Apple Music or Deezer. YouTube and Deezer playlists work too.</p>
+          <p id="add-status" class="hint" role="status">Search by name, or paste a link to a song or a playlist.</p>
         </form>
         <div id="results"></div>
+        <div id="crate"><h2>Or start from a ready-made lineup</h2><div id="tiles" class="tiles small"></div></div>
       </div>
       <div class="lineup-box">
         <div class="head"><h2>Lineup <span id="lineup-count"></span></h2><fieldset class="size"><legend>Game size</legend><div class="opts" data-key="size" data-opts="8,16,32,64"></div></fieldset></div>
@@ -103,7 +106,6 @@
           <button type="button" id="undo" class="link" hidden>Undo</button>
         </div>
       </div>
-      <div id="crate"><h2>Or fill it from a ready-made lineup</h2><div id="tiles" class="tiles small"></div></div>
     </div>
   </section>
 
@@ -171,16 +173,16 @@
 
 <button type="button" id="peek">Show the controls <kbd>H</kbd></button>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=16"></script>
-<script src="js/game.js?v=16"></script>
-<script src="js/chat.js?v=16"></script>
-<script src="js/sources.js?v=16"></script>
-<script src="js/player.js?v=16"></script>
-<script src="js/lineups.js?v=16"></script>
-<script src="lib/three.js?v=16"></script>
-<script src="js/world.js?v=16"></script>
-<script src="js/stage.js?v=16"></script>
-<script src="js/sfx.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/ui.js?v=17"></script>
+<script src="js/game.js?v=17"></script>
+<script src="js/chat.js?v=17"></script>
+<script src="js/sources.js?v=17"></script>
+<script src="js/player.js?v=17"></script>
+<script src="js/lineups.js?v=17"></script>
+<script src="lib/three.js?v=17"></script>
+<script src="js/world.js?v=17"></script>
+<script src="js/stage.js?v=17"></script>
+<script src="js/sfx.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
 </body>
 </html>

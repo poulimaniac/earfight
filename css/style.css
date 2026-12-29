@@ -211,3 +211,5 @@ dialog h2 { font-size: 2.4rem; }
 .seek input { width: clamp(6rem, 17vw, 20rem); --at: 0%; } .seek input:disabled { opacity: .45; cursor: default; }
 @media (max-width: 1360px) { .bar .vol input { width: 5rem; } .bar .seek input { width: 7rem; } }
 @media (max-width: 1160px) { .bar .seek .of { display: none; } .bar .solid { min-width: 0; } .bar .sound { gap: .3rem; margin-left: .3rem; } .bar .seek, .bar .vol { margin-left: .2rem; } }
+/* YouTube pictures come with black bars above and below */
+img[src*="hqdefault"] { object-view-box: inset(12.6% 0); }

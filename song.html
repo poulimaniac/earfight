@@ -10,33 +10,33 @@
 <meta name="theme-color" content="#0b0d13">
 <meta property="og:title" content="Send your song: Earfight">
 <meta property="og:description" content="Find a song and send it to the battle on stream.">
-<link rel="icon" href="img/icon.svg?v=16" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icon-180.png?v=16">
+<link rel="icon" href="img/icon.svg?v=17" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png?v=17">
 <meta property="og:image" content="https://poulimaniac.github.io/earfight/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/fonts.css?v=16">
-<link rel="stylesheet" href="css/style.css?v=16">
-<link rel="stylesheet" href="css/site.css?v=16">
+<link rel="stylesheet" href="css/fonts.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/site.css?v=17">
 </head>
 <body>
-<header class="site-nav"><a class="mark" href="./"><img src="img/mark-light.svg" alt="" width="56" height="45">Earfight</a></header>
-<main class="wide send">
+<header class="site-nav"><a class="mark" href="./" tabindex="-1"><img src="img/mark-light.svg" alt="" width="56" height="45">Earfight</a></header>
+<main class="send">
   <h1>Send your song</h1>
   <p id="for" class="intro"></p>
-  <form id="find"><label for="q">Song name or link</label><div class="row"><input id="q" autocomplete="off" enterkeyhint="search"><button class="btn">Find</button></div></form>
+  <form id="find"><label for="q" class="sr">Song name or link</label><div class="row"><input id="q" autocomplete="off" enterkeyhint="search" placeholder="Song name, or a link" autofocus><button class="btn solid">Find</button></div></form>
   <p id="say" class="hint" role="status"></p>
   <div id="found"></div>
   <section id="done" hidden>
-    <h2 id="picked"></h2>
-    <p>Last step: paste this in the chat.</p>
+    <div id="picked"></div>
+    <p>Paste this in the chat and you're in:</p>
     <p id="line"></p>
-    <div class="row"><button type="button" class="btn solid" id="copy">Copy</button><a class="btn plain" id="open" target="_blank" rel="noopener">Open the chat</a></div>
+    <div class="row"><button type="button" class="btn solid" id="copy">Copy</button><a class="btn plain" id="open" target="_blank" rel="noopener">Open the chat</a><button type="button" class="link" id="again">Pick another song</button></div>
   </section>
 </main>
 <noscript>Earfight needs JavaScript.</noscript>
-<script src="js/ui.js?v=16"></script>
-<script src="js/chat.js?v=16"></script>
-<script src="js/sources.js?v=16"></script>
-<script src="js/song.js?v=16"></script>
+<script src="js/ui.js?v=17"></script>
+<script src="js/chat.js?v=17"></script>
+<script src="js/sources.js?v=17"></script>
+<script src="js/song.js?v=17"></script>
 </body>
 </html>

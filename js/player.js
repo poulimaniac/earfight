@@ -28,6 +28,7 @@
             onError: () => { clearTimeout(t); this.broken = true; if (this.fail) this.fail(); resolve(); },
             onStateChange: e => {
               if (e.data === 1 && this.guessed && this.yt.getDuration()) this.yt.seekTo(this.start(), true); // now its length is known
+              if (e.data === 1) this.refit();
               if (e.data === 0 && this.end) this.end();
               // someone used the buttons inside the video itself
               else if (e.data === 2 && this.state === 'playing') this.hold();
@@ -38,6 +39,14 @@
       });
     }
 
+    /* YouTube places the picture once and can get it wrong, leaving a black bar on one side.
+       A size change of one pixel makes it measure again. */
+    refit() {
+      const f = this.yt && this.yt.getIframe && this.yt.getIframe();
+      if (!f) return;
+      f.style.width = 'calc(100% - 1px)';
+      setTimeout(() => { f.style.width = ''; }, 150);
+    }
     /* Where a video starts: where the host or the link says for this song, then the host's usual spot, or else a guess
        at the first chorus, about a quarter in. Deezer's clips are already cut from a well-known part. */
     start() {

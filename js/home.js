@@ -21,6 +21,7 @@
   let pair = 0, songs, votes, mine, left, lean, waiting, pause = 0, later = .1;
 
   const audio = new Audio();
+  UI.volume.listen(v => { audio.volume = v / 100; });
   const hearBtn = side => stage.plate(side).querySelector('.hear');
   let playing = -1;
   function hush() {
@@ -41,7 +42,7 @@
     try {
       const url = await Sources.freshPreview(song.id);
       if (playing !== side || songs[side] !== song) return;
-      audio.src = url; audio.volume = 0.6;
+      audio.src = url;
       await audio.play();
     } catch (e) { if (playing === side && songs[side] === song) { hush(); says.textContent = 'That one won\'t play right now.'; } }
   }

@@ -110,7 +110,7 @@ button.call[data-side="1"] { --key: var(--b); --key-deep: var(--b-deep); }
 .sound button { display: inline-flex; align-items: center; gap: .5em; } .sound svg { width: 1.05em; height: 1.05em; fill: currentColor; }
 .replay.on { --key: var(--a); --key-ink: #fff; } .replay.on[data-replay="1"] { --key: var(--b); }
 .pause { min-width: 7.2rem; justify-content: center; }
-.vol { display: flex; align-items: center; gap: .6rem; margin-left: .6rem; } .sound .mute { padding: .6rem; } .mute svg { width: 1.35em; height: 1.35em; }
+.vol { display: flex; align-items: center; gap: .6rem; margin-left: .6rem; } .vol .mute { display: inline-flex; padding: .6rem; } .vol .mute svg { width: 1.35em; height: 1.35em; fill: currentColor; }
 :is(.vol, .seek) input { appearance: none; width: 9rem; height: 1.6rem; background: none; cursor: pointer; margin: 0; border-radius: .3rem; }
 :is(.vol, .seek) input::-webkit-slider-runnable-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }
 :is(.vol, .seek) input::-moz-range-track { height: .4rem; border-radius: .2rem; background: linear-gradient(90deg, var(--pop) var(--at, 70%), #4a546b var(--at, 70%)); }

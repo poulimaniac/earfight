@@ -11,7 +11,7 @@
   /* ---------- Saved state ---------- */
   const set = Object.assign({
     size: 32, format: 'bracket', clip: 20, voteTime: 25, startAt: 'auto', twistRate: 0.4,
-    twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, chatSongs: true, perViewer: 1,
+    twists: Object.keys(Game.TWISTS), switching: false, sounds: true, allin: true, rematch: true, veto: true, chatSongs: true, lang: /^el/.test(navigator.language) ? 'el' : 'en', perViewer: 1,
     channel: '', volume: 70, look: 'stage',
   }, store.get('settings'));
   // Browsers that saved the old default of 16 move to 32 once. Picking 16 again after that sticks.
@@ -172,7 +172,7 @@
   }
 
   /* ---------- Look ---------- */
-  if (!LOOKS[set.look]) set.look = 'stage';
+  if (!Object.hasOwn(LOOKS, set.look)) set.look = 'stage';
   function applyLook() { world.place(set.look); }
   applyLook();
 
@@ -185,9 +185,11 @@
     }
     const seats = Array.from({ length: Math.max(set.size, songs.length) }, (_, i) => songs[i] ? { key: Sources.key(songs[i]), src: small(songs[i]) } : null);
     world.wheel(seats);
-    $('#lobby-count').replaceChildren(h('b', {}, songs.length), ` of ${set.size}`);
+    $('#lobby-count').replaceChildren(h('b', {}, songs.length), T(' of {0}', set.size));
     const open = set.chatSongs && songs.length < set.size;
-    $('#lobby-title').textContent = open ? 'Send your song!' : 'Songs are closed';
+    $('#lobby-title').textContent = T(open ? 'Send your song!' : 'Songs are closed');
+    if (!open) closing(0);
+    $('#lobby-timer').hidden = !open;
     $('#lobby-how').hidden = !open;
     $('#lobby-close').textContent = set.chatSongs ? 'Close songs' : 'Open songs again';
     $('#lobby-start').disabled = songs.length < 2 || songs.length > set.size;
@@ -204,8 +206,29 @@
   function lobbySongs(open) { stopListening(); $('#lobby-songs').hidden = !open; $('#lobby-list').setAttribute('aria-expanded', open); drawLobbySongs(); }
   $('#lobby-list').onclick = () => lobbySongs($('#lobby-songs').hidden);
   $('#lobby-undo').onclick = () => $('#undo').click();
+  /* A last call: the songs close by themselves when the time is up */
+  let closeAt = 0, closeTick;
+  function closing(secs) {
+    clearInterval(closeTick);
+    closeAt = secs ? Date.now() + secs * 1000 : 0;
+    $('#lobby-timer').textContent = secs ? 'Stop timer' : 'Close in 2 min';
+    drawClosing();
+    if (secs) closeTick = setInterval(drawClosing, 250);
+  }
+  function drawClosing() {
+    const left = Math.ceil((closeAt - Date.now()) / 1000);
+    $('#lobby-clock').textContent = closeAt && left > 0 ? T('Songs close in {0}', clock(left)) : '';
+    $('#lobby-clock').classList.toggle('low', left <= 10);
+    if (!closeAt || left > 0) return;
+    closing(0);
+    if (screen !== 'setup' || !set.chatSongs) return;
+    Sfx.bell(2);
+    $('#lobby-close').click();
+  }
+  $('#lobby-timer').onclick = () => closing(closeAt ? 0 : 120);
   /* The waiting room: what viewers see while songs come in */
   function setLobby(on) {
+    if (!on) closing(0);
     lobby = on; document.body.classList.toggle('lobby', on); document.body.classList.remove('clean');
     lobbySongs(false);
     world.view(on ? 'lobby' : 'wheel'); drawWheel(); scrollTo(0, 0);
@@ -413,8 +436,8 @@
     if (screen !== 'setup' || !set.chatSongs || waiting > 30) return;
     // Links only: a name typed by hand often finds the wrong song
     const link = Sources.readLink(query);
-    if (!link) return heardSong(`${msg.name}, send a link to the song, not its name.`);
-    if (!room()) return heardSong(`The lineup is full, so ${msg.name}'s song didn't fit.`);
+    if (!link) return heardSong(T('{0}, send a link to the song, not its name.', msg.name));
+    if (!room()) return heardSong(T('The lineup is full, so {0}\'s song didn\'t fit.', msg.name));
     const has = songs.filter(s => s.by && s.by.uid === msg.uid).length + (asked.get(msg.uid) || 0);
     if (has >= set.perViewer) return;
     asked.set(msg.uid, (asked.get(msg.uid) || 0) + 1); waiting++;
@@ -427,15 +450,15 @@
         if (screen !== 'setup') return;
         const n = songs.length;
         addSongs([{ ...song, by: { uid: msg.uid, name: msg.name } }]);
-        heardSong(songs.length > n ? `${msg.name} added ${song.title} by ${song.artist}.` : `${msg.name} asked for ${song.title}, which is already in.`);
-      } catch (e) { heardSong(`${msg.name}'s song wasn't added. ${e.message}`); } // they can try again
+        heardSong(songs.length > n ? T('{0} added {1} by {2}.', msg.name, song.title, song.artist) : T('{0} asked for {1}, which is already in.', msg.name, song.title));
+      } catch (e) { heardSong(T('{0}\'s song wasn\'t added. {1}', msg.name, T(e.message))); } // they can try again
       finally { asked.set(msg.uid, asked.get(msg.uid) - 1); waiting--; await sleep(120); }
     });
   }
   /* The page where viewers look a song up */
-  const songPage = () => new URL('song.html' + (set.channel ? '#' + set.channel : ''), location.href).href;
+  const songPage = () => new URL('song.html' + (T.lang() === 'el' ? '?el' : '') + (set.channel ? '#' + set.channel : ''), location.href).href;
   for (const btn of [$('#copy-invite'), $('#lobby-invite')]) btn.onclick = async () => {
-    const text = `Send your song: type !song and a YouTube link. No link? Pick it here: ${songPage()}`;
+    const text = T('Send your song: type !song and a YouTube link. No link? Pick it here: {0}', songPage());
     try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied. Paste it in chat'; setTimeout(() => { btn.textContent = 'Copy a message for chat'; }, 3000); } catch (e) { prompt('Copy this:', text); }
   };
   function drawChatSongs() {
@@ -481,7 +504,7 @@
     history.replaceState(null, '', location.pathname + location.search);
     const [, what, value] = m;
     if (what === 'channel') { $('#channel').value = value; connect(value); return 1; }
-    if (what === 'look' && LOOKS[value]) { set.look = value; saveSettings(); applyLook(); drawRules(); drawSums(); return songs.length > 1 ? 3 : 1; }
+    if (what === 'look' && Object.hasOwn(LOOKS, value)) { set.look = value; saveSettings(); applyLook(); drawRules(); drawSums(); return songs.length > 1 ? 3 : 1; }
     if (what === 'playlist' && /^\d+$/.test(value)) run(() => fillFrom(value, (LINEUPS.find(l => l.id === value) || {}).name));
     if (what === 'saved') openSaved(value);
     if (what === 'lineup') run(() => openShared(value));
@@ -524,6 +547,7 @@
         const val = isNaN(raw) ? raw : +raw;
         const input = h('input', { type: 'radio', name: key + (el.dataset.group || ''), 'data-of': key, value: raw, onchange() {
           set[key] = val; saveSettings(); drawTwists(); Player.startAt = set.startAt;
+          if (key === 'lang') useWords();
           for (const x of $$(`input[data-of=${key}]`)) x.checked = x.value === raw; // the lobby has some of the same choices
           drawPresets(); drawLineup(); } });
         input.checked = set[key] === val;
@@ -574,7 +598,7 @@
   function drawPicks() {
     const n = {};
     for (const p of Object.values(game.picks)) n[p.song] = (n[p.song] || 0) + 1;
-    $$('#pick-list .c').forEach((el, i) => { el.textContent = n[i] ? plural(n[i], 'pick') : ''; });
+    $$('#pick-list .c').forEach((el, i) => { el.textContent = n[i] ? T.n(n[i], 'pick') : ''; });
   }
 
   /* ---------- Match ---------- */
@@ -584,13 +608,13 @@
     if (game.match.twist === 'secret') return;
     world.drop(side, allin, name);
     if (phase !== 'play1' && phase !== 'play2') Sfx.ball(side, allin); // never over the music
-    if (allin) stage.shout(`${name} is all in!`);
+    if (allin) stage.shout(T('{0} is all in!', name));
   }
   /* Announces the round when it's a special one. */
   function announce() {
     const m = game.match, tw = m.twist && Game.TWISTS[m.twist];
-    if (tw) stage.announce(m.isFinal ? 'The final, with a twist' : 'This round has a twist', tw.name, tw.rule, 4.2);
-    else if (m.isFinal) stage.announce('Last two standing', 'The final', '', 2.6);
+    if (tw) stage.announce(T(m.isFinal ? 'The final, with a twist' : 'This round has a twist'), T(tw.name), T(tw.rule), 4.2);
+    else if (m.isFinal) stage.announce(T('Last two standing'), T('The final'), '', 2.6);
   }
   const decks = [new Player.Deck(), new Player.Deck()];
   const ballot = new Game.Ballot();
@@ -607,7 +631,7 @@
   function dress(side) {
     const s = song(side), hide = game.match.twist === 'blind' && phase !== 'result', video = s.src === 'yt' && !hide;
     return stage.dress(side, hide ? h('span.q', {}, '?') : video ? null : cover(s), hide ? `Song ${side + 1}` : s.title,
-      hide ? [] : [s.artist, s.by && h('small', {}, `Brought by ${s.by.name}`),
+      hide ? [] : [s.artist, s.by && h('small', {}, T('Brought by {0}', s.by.name)),
         game.format === 'king' && side === 0 && game.streak > 0 && h('small', {}, `${plural(game.streak, 'win')} in a row`)], video);
   }
 
@@ -683,7 +707,7 @@
       ballot.clear(); world.enter();
       deadline = Date.now() + 15000;
       setPhase('overtime');
-      Sfx.bell(2); stage.shout('Tied! Vote again', true);
+      Sfx.bell(2); stage.shout(T('Tied! Vote again'), true);
       return;
     }
     if (side === null) { side = Math.random() < 0.5 ? 0 : 1; coin = true; }
@@ -700,7 +724,7 @@
     if (my !== step) return;
     Sfx.knockout(); setTimeout(() => { if (my === step) Sfx.win(); }, World.calm ? 0 : 420);
     stage.fighter(1 - side).classList.add('out');
-    stage.shout(verdict(), true);
+    stage.shout(T(verdict()), true);
     await sleep(World.calm ? 0 : 1900);
     if (my !== step) return;
     const wasBlind = game.match.twist === 'blind';
@@ -864,22 +888,22 @@
   function drawMatch() {
     const m = game.match, t = ballot.tally(), secret = m.twist === 'secret' && phase !== 'result';
     const tw = m.twist && Game.TWISTS[m.twist];
-    stage.$('.round').textContent = m.label.replace(', ', ' · ');
+    stage.$('.round').textContent = T.round(m.label);
 
-    let msg = tw ? [h('b', {}, tw.name + '. '), tw.rule] : [];
-    if (phase === 'overtime') msg = [h('b', {}, 'Tied! '), 'Everyone votes again.'];
+    let msg = tw ? [h('b', {}, T(tw.name) + '. '), T(tw.rule)] : [];
+    if (phase === 'overtime') msg = [h('b', {}, T('Tied! ')), T('Everyone votes again.')];
     if (phase === 'stuck') msg = ['No votes came in. Pick the winner yourself, or give chat more time.'];
     if (phase === 'result') {
       const hi = Math.max(...t), lo = Math.min(...t), pick = Game.survivor(t, m.twist);
-      const how = coin ? 'Decided by a coin toss.' : !ballot.size || pick === null ? 'Picked by the streamer.'
-        : pick !== won ? 'The streamer overruled chat.' : `${hi} to ${lo}.`;
-      msg = [h('b', {}, song(won).title + (m.isFinal ? ' wins it all. ' : ' stays in. ')), how];
+      const how = coin ? T('Decided by a coin toss.') : !ballot.size || pick === null ? T('Picked by the streamer.')
+        : pick !== won ? T('The streamer overruled chat.') : T('{0} to {1}.', hi, lo);
+      msg = [h('b', {}, T(m.isFinal ? '{0} wins it all. ' : '{0} stays in. ', song(won).title)), how];
     }
     // Trouble never hides a twist's rule: in "Vote it out" chat has to know what a vote means.
     const trouble = note || chatTrouble;
     if (trouble) msg = tw && /^(play|vote)/.test(phase) ? [...msg, ' ', trouble] : [trouble];
 
-    if (secret && phase !== 'overtime') msg = [h('b', {}, tw.name + '. '), `${plural(ballot.size, 'vote')} in.`];
+    if (secret && phase !== 'overtime') msg = [h('b', {}, T(tw.name) + '. '), ballot.size === 1 ? T('1 vote in.') : T('{0} votes in.', ballot.size)];
     if (phase === 'result' && canRematch() && wantRematch.size) msg.push(` !rematch ${wantRematch.size}/${Game.rematchNeeded(ballot.size)}`);
     stage.$('.says').replaceChildren(...msg);
     $('#go').textContent = { play1: 'Skip to song 2', play2: 'Skip to the vote', vote: 'Close the vote', overtime: 'Close the vote',
@@ -888,7 +912,7 @@
     $('#veto').disabled = game.vetoUsed || Game.survivor(t, m.twist) !== won; // nothing to overrule if chat didn't decide
     $('#veto').hidden = !set.veto;
 
-    stage.score(t, m.twist === 'voteout' ? 'against' : '', secret);
+    stage.score(t, m.twist === 'voteout' ? T('against') : '', secret);
   }
 
   setInterval(() => {
@@ -954,12 +978,12 @@
     const ring = h('div');
     el.replaceChildren(ring, h('div.champ-text', {},
       h('div', {}, h('h2' + (s.title.length > 18 ? '.long' : ''), { lang: lang(s.title) }, s.title),
-        h('p.lead', {}, `${s.artist} wins it all.`, s.by && ` Brought by ${s.by.name}.`),
-        called.length ? h('p', {}, `Called it from the start: ${called.slice(0, 6).join(', ')}${called.length > 6 ? ` and ${called.length - 6} more` : ''}.`) : null),
+        h('p.lead', {}, T('{0} wins it all.', s.artist), s.by && T(' Brought by {0}.', s.by.name)),
+        called.length ? h('p', {}, T('Called it from the start: {0}.', called.slice(0, 6).join(', ') + (called.length > 6 ? ` +${called.length - 6}` : ''))) : null),
       h('div.cols', {},
-        top.length ? h('div', {}, h('h3', {}, 'Best ears in chat'), h('ol', {}, top.slice(0, 8).map(e => h('li', {}, h('span', {}, e.name), h('span', {}, plural(e.points, 'point')))))) : null,
-        h('div', {}, h('h3', {}, 'Knocked out'), h('ul', {}, path.map(r => h('li', {}, h('span', {}, game.songs[r.loser].title),
-          h('span', {}, r.voters ? `${Math.max(...r.tally)} to ${Math.min(...r.tally)}` : '')))))),
+        top.length ? h('div', {}, h('h3', {}, T('Best ears in chat')), h('ol', {}, top.slice(0, 8).map(e => h('li', {}, h('span', {}, e.name), h('span', {}, T.n(e.points, 'point')))))) : null,
+        h('div', {}, h('h3', {}, T('Knocked out')), h('ul', {}, path.map(r => h('li', {}, h('span', {}, game.songs[r.loser].title),
+          h('span', {}, r.voters ? T('{0} to {1}', Math.max(...r.tally), Math.min(...r.tally)) : '')))))),
       h('footer', {},
         h('button.big', { type: 'button', onclick: toSetup }, 'New game'), copy,
         h('a', { href: 'games.html' }, 'My games'),
@@ -1002,8 +1026,21 @@
   }).catch(() => {});
   $('#newer button').onclick = () => location.reload();
 
+  /* Everything viewers read, in their language */
+  function useWords() {
+    T.use(set.lang);
+    const [a, b] = $$('#lobby-how p');
+    a.replaceChildren(...T.rich('Type *!song* and a link in chat')); b.textContent = T('from YouTube, Spotify, Apple Music or Deezer');
+    $('#picks h2').textContent = T('Who wins it all?');
+    $('#picks header p').replaceChildren(...T.rich('Type *!pick* and a number in chat. Get it right for 5 points.'));
+    for (const id of ['#waiting', '#picks header', '#match .scene', '#final']) $(id).lang = set.lang;
+    heardSong('');
+    drawWheel();
+  }
+
   /* ---------- Start up ---------- */
   show('setup');
+  useWords();
   drawRules();
   drawLineup();
   $('#channel').value = set.channel;

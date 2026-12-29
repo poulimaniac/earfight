@@ -7,7 +7,7 @@
   /* solo: the winner on the stand. tap: 1 and 2 are buttons, for the front page. */
   function build(scene, { solo, tap } = {}) {
     const w = root.World.get(), sides = [0, 1];
-    const call = side => h(tap ? 'button.call' : 'p.call', { 'data-side': side, type: tap ? 'button' : null }, h('small', {}, tap ? 'Vote' : 'Type'), h('b', {}, side + 1));
+    const call = side => h(tap ? 'button.call' : 'p.call', { 'data-side': side, type: tap ? 'button' : null }, h('small', {}, tap ? 'Vote' : root.T('Type')), h('b', {}, side + 1));
     scene.classList.add('scene');
     scene.replaceChildren(...(solo ? [] : [h('b.round'), h('div.calls', {}, call(0), h('p.says', { role: 'status' }), call(1)),
       h('div.card', { role: 'status' }), h('div.shouts', { 'aria-hidden': 'true' })]));
@@ -34,6 +34,7 @@
         return f.querySelector('.cover');
       },
       score(t, word, secret) {
+        if (!tap) for (const el of scene.querySelectorAll('.call small')) el.textContent = root.T('Type');
         for (const i of sides) {
           const p = st.plate(i), n = p.querySelector('.votes b'), now = secret ? '?' : String(t[i]);
           if (n.textContent !== now) {

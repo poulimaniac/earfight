@@ -81,20 +81,21 @@
   const audio = new Audio();
   volume.listen(v => { audio.volume = v / 100; });
   let current = null;
+  const word = t => document.documentElement.lang === 'el' ? root.T(t) : t; // the page viewers use can be in Greek
   function stopListening() { audio.pause(); if (current) { current.textContent = current.dataset.idle; current = null; } }
   async function listen(btn, song) {
     const same = current === btn;
     stopListening();
     if (same) return;
     btn.dataset.idle = btn.textContent;
-    current = btn; btn.textContent = 'Stop';
+    current = btn; btn.textContent = word('Stop');
     try {
       const url = await root.Sources.freshPreview(song.id);
       if (current !== btn) return;
       audio.src = url;
       audio.onended = stopListening;
       await audio.play();
-    } catch (e) { if (current === btn) { stopListening(); btn.textContent = 'No sound'; } }
+    } catch (e) { if (current === btn) { stopListening(); btn.textContent = word('No sound'); } }
   }
 
   root.UI = { h, plural, lang, store, img, tile, icon, volume, volumeControl, listen, stopListening };
